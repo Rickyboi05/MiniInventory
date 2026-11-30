@@ -110,11 +110,13 @@ if (
 
 
 initializeApp({
+
   credential:
     cert(serviceAccount),
 
   projectId:
     serviceAccount.project_id
+
 });
 
 
@@ -147,6 +149,7 @@ app.get(
   (req, res) => {
 
     res.json({
+
       success: true,
 
       message:
@@ -154,6 +157,7 @@ app.get(
 
       database:
         "Firestore configured"
+
     });
 
   }
@@ -163,6 +167,145 @@ app.get(
 // =========================================================
 // AUTHENTICATION
 // =========================================================
+
+
+// =========================================================
+// ADMIN EMAIL CHECK
+// =========================================================
+
+function isAdminEmail(email) {
+
+  const adminEmail =
+    process.env.ADMIN_EMAIL;
+
+
+  if (!adminEmail) {
+
+    return false;
+
+  }
+
+
+  return (
+    typeof email === "string" &&
+    email
+      .trim()
+      .toLowerCase() ===
+      adminEmail
+        .trim()
+        .toLowerCase()
+  );
+
+}
+
+
+// =========================================================
+// GET AUTHENTICATED USER
+// =========================================================
+
+async function getAuthenticatedUser(req) {
+
+  const authHeader =
+    req.headers.authorization || "";
+
+
+  const token =
+    authHeader.startsWith("Bearer ")
+      ? authHeader
+          .substring(7)
+          .trim()
+      : "";
+
+
+  if (!token) {
+
+    return null;
+
+  }
+
+
+  const sessionDoc =
+    await sessionsCollection
+      .doc(token)
+      .get();
+
+
+  if (!sessionDoc.exists) {
+
+    return null;
+
+  }
+
+
+  const sessionData =
+    sessionDoc.data();
+
+
+  const userId =
+    sessionData.userId ||
+    sessionData.uid;
+
+
+  if (!userId) {
+
+    return null;
+
+  }
+
+
+  const userDoc =
+    await usersCollection
+      .doc(userId)
+      .get();
+
+
+  if (!userDoc.exists) {
+
+    return null;
+
+  }
+
+
+  const user =
+    userDoc.data();
+
+
+  const admin =
+    isAdminEmail(
+      user.email
+    ) ||
+    user.role === "admin";
+
+
+  return {
+
+    id:
+      userDoc.id,
+
+    ...user,
+
+    role:
+      admin
+        ? "admin"
+        : (
+            user.role ||
+            "user"
+          ),
+
+    status:
+      admin
+        ? "approved"
+        : (
+            user.status ||
+            "approved"
+          ),
+
+    isAdmin:
+      admin
+
+  };
+
+}
 
 
 // =========================================================
@@ -192,10 +335,12 @@ app.post(
       ) {
 
         return res.status(400).json({
+
           success: false,
 
           message:
             "Name is required."
+
         });
 
       }
@@ -211,10 +356,12 @@ app.post(
       ) {
 
         return res.status(400).json({
+
           success: false,
 
           message:
             "Email is required."
+
         });
 
       }
@@ -230,10 +377,12 @@ app.post(
       ) {
 
         return res.status(400).json({
+
           success: false,
 
           message:
             "Password must be at least 6 characters."
+
         });
 
       }
@@ -269,10 +418,12 @@ app.post(
       ) {
 
         return res.status(409).json({
+
           success: false,
 
           message:
             "An account with this email already exists."
+
         });
 
       }
@@ -286,6 +437,16 @@ app.post(
         await bcrypt.hash(
           password,
           12
+        );
+
+
+      // -----------------------------------------
+      // DETERMINE ACCOUNT ROLE
+      // -----------------------------------------
+
+      const admin =
+        isAdminEmail(
+          cleanEmail
         );
 
 
@@ -304,7 +465,14 @@ app.post(
         passwordHash,
 
         role:
-          "Inventory Manager",
+          admin
+            ? "admin"
+            : "user",
+
+        status:
+          admin
+            ? "approved"
+            : "pending",
 
         createdAt:
           FieldValue.serverTimestamp(),
@@ -325,12 +493,14 @@ app.post(
       // RESPONSE
       // -----------------------------------------
 
-      res.status(201).json({
+      return res.status(201).json({
 
         success: true,
 
         message:
-          "Account created successfully.",
+          admin
+            ? "Admin account created successfully."
+            : "Account created successfully. Please wait for admin approval.",
 
         user: {
 
@@ -344,7 +514,14 @@ app.post(
             cleanEmail,
 
           role:
-            "Inventory Manager"
+            admin
+              ? "admin"
+              : "user",
+
+          status:
+            admin
+              ? "approved"
+              : "pending"
 
         }
 
@@ -359,7 +536,7 @@ app.post(
       );
 
 
-      res.status(500).json({
+      return res.status(500).json({
 
         success: false,
 
@@ -478,6 +655,17 @@ app.post(
 
 
       // -----------------------------------------
+      // DETERMINE ADMIN
+      // -----------------------------------------
+
+      const admin =
+        isAdminEmail(
+          user.email
+        ) ||
+        user.role === "admin";
+
+
+      // -----------------------------------------
       // CHECK PASSWORD
       // -----------------------------------------
 
@@ -496,6 +684,67 @@ app.post(
 
           message:
             "Invalid email or password."
+
+        });
+
+      }
+
+
+      // -----------------------------------------
+      // DETERMINE ACCOUNT STATUS
+      // -----------------------------------------
+
+      const accountStatus =
+        admin
+          ? "approved"
+          : (
+              user.status ||
+              "approved"
+            );
+
+
+      // -----------------------------------------
+      // BLOCK PENDING USER
+      // -----------------------------------------
+
+      if (
+        !admin &&
+        accountStatus === "pending"
+      ) {
+
+        return res.status(403).json({
+
+          success: false,
+
+          status:
+            "pending",
+
+          message:
+            "Your account is still pending admin approval."
+
+        });
+
+      }
+
+
+      // -----------------------------------------
+      // BLOCK REJECTED USER
+      // -----------------------------------------
+
+      if (
+        !admin &&
+        accountStatus === "rejected"
+      ) {
+
+        return res.status(403).json({
+
+          success: false,
+
+          status:
+            "rejected",
+
+          message:
+            "Your account registration was rejected by the administrator."
 
         });
 
@@ -530,10 +779,34 @@ app.post(
 
 
       // -----------------------------------------
+      // KEEP ADMIN ACCOUNT UPDATED
+      // -----------------------------------------
+
+      if (admin) {
+
+        await usersCollection
+          .doc(userDoc.id)
+          .update({
+
+            role:
+              "admin",
+
+            status:
+              "approved",
+
+            updatedAt:
+              FieldValue.serverTimestamp()
+
+          });
+
+      }
+
+
+      // -----------------------------------------
       // RESPONSE
       // -----------------------------------------
 
-      res.json({
+      return res.json({
 
         success: true,
 
@@ -554,8 +827,15 @@ app.post(
             user.email,
 
           role:
-            user.role ||
-            "Inventory Manager"
+            admin
+              ? "admin"
+              : (
+                  user.role ||
+                  "user"
+                ),
+
+          status:
+            accountStatus
 
         }
 
@@ -570,12 +850,409 @@ app.post(
       );
 
 
-      res.status(500).json({
+      return res.status(500).json({
 
         success: false,
 
         message:
           "Unable to login."
+
+      });
+
+    }
+
+  }
+);
+
+
+// =========================================================
+// GET ALL USERS — ADMIN ONLY
+// =========================================================
+
+app.get(
+  "/api/admin/users",
+  async (req, res) => {
+
+    try {
+
+      // -----------------------------------------
+      // AUTHENTICATE ADMIN
+      // -----------------------------------------
+
+      const currentUser =
+        await getAuthenticatedUser(
+          req
+        );
+
+
+      if (!currentUser) {
+
+        return res.status(401).json({
+
+          success: false,
+
+          message:
+            "You are not logged in."
+
+        });
+
+      }
+
+
+      // -----------------------------------------
+      // CHECK ADMIN ACCESS
+      // -----------------------------------------
+
+      if (
+        !currentUser.isAdmin
+      ) {
+
+        return res.status(403).json({
+
+          success: false,
+
+          message:
+            "Administrator access is required."
+
+        });
+
+      }
+
+
+      // -----------------------------------------
+      // GET USERS
+      // -----------------------------------------
+
+      const snapshot =
+        await usersCollection.get();
+
+
+      const users =
+        snapshot.docs.map(
+          doc => {
+
+            const data =
+              doc.data();
+
+
+            const admin =
+              isAdminEmail(
+                data.email
+              ) ||
+              data.role === "admin";
+
+
+            return {
+
+              id:
+                doc.id,
+
+              name:
+                data.name ||
+                "User",
+
+              email:
+                data.email ||
+                "",
+
+              role:
+                admin
+                  ? "admin"
+                  : (
+                      data.role ||
+                      "user"
+                    ),
+
+              status:
+                admin
+                  ? "approved"
+                  : (
+                      data.status ||
+                      "approved"
+                    ),
+
+              createdAt:
+                data.createdAt ||
+                null,
+
+              updatedAt:
+                data.updatedAt ||
+                null
+
+            };
+
+          }
+        );
+
+
+      // -----------------------------------------
+      // SORT USERS
+      // -----------------------------------------
+
+      users.sort(
+        (a, b) => {
+
+          const aTime =
+            a.createdAt?.seconds
+              ? Number(
+                  a.createdAt.seconds
+                )
+              : 0;
+
+
+          const bTime =
+            b.createdAt?.seconds
+              ? Number(
+                  b.createdAt.seconds
+                )
+              : 0;
+
+
+          return bTime - aTime;
+
+        }
+      );
+
+
+      return res.json({
+
+        success: true,
+
+        count:
+          users.length,
+
+        users
+
+      });
+
+
+    } catch (error) {
+
+      console.error(
+        "GET admin users error:",
+        error
+      );
+
+
+      return res.status(500).json({
+
+        success: false,
+
+        message:
+          "Unable to retrieve users."
+
+      });
+
+    }
+
+  }
+);
+
+
+// =========================================================
+// UPDATE USER STATUS — ADMIN ONLY
+// =========================================================
+
+app.patch(
+  "/api/admin/users/:id/status",
+  async (req, res) => {
+
+    try {
+
+      // -----------------------------------------
+      // AUTHENTICATE ADMIN
+      // -----------------------------------------
+
+      const currentUser =
+        await getAuthenticatedUser(
+          req
+        );
+
+
+      if (!currentUser) {
+
+        return res.status(401).json({
+
+          success: false,
+
+          message:
+            "You are not logged in."
+
+        });
+
+      }
+
+
+      // -----------------------------------------
+      // CHECK ADMIN ACCESS
+      // -----------------------------------------
+
+      if (
+        !currentUser.isAdmin
+      ) {
+
+        return res.status(403).json({
+
+          success: false,
+
+          message:
+            "Administrator access is required."
+
+        });
+
+      }
+
+
+      // -----------------------------------------
+      // VALIDATE STATUS
+      // -----------------------------------------
+
+      const status =
+        req.body?.status;
+
+
+      if (
+        status !== "approved" &&
+        status !== "rejected"
+      ) {
+
+        return res.status(400).json({
+
+          success: false,
+
+          message:
+            "Invalid user status."
+
+        });
+
+      }
+
+
+      // -----------------------------------------
+      // FIND TARGET USER
+      // -----------------------------------------
+
+      const userRef =
+        usersCollection
+          .doc(
+            req.params.id
+          );
+
+
+      const userDoc =
+        await userRef.get();
+
+
+      if (!userDoc.exists) {
+
+        return res.status(404).json({
+
+          success: false,
+
+          message:
+            "User not found."
+
+        });
+
+      }
+
+
+      const targetUser =
+        userDoc.data();
+
+
+      // -----------------------------------------
+      // PROTECT ADMIN ACCOUNT
+      // -----------------------------------------
+
+      const targetIsAdmin =
+        isAdminEmail(
+          targetUser.email
+        ) ||
+        targetUser.role === "admin";
+
+
+      if (targetIsAdmin) {
+
+        return res.status(400).json({
+
+          success: false,
+
+          message:
+            "The administrator account cannot be changed."
+
+        });
+
+      }
+
+
+      // -----------------------------------------
+      // UPDATE STATUS
+      // -----------------------------------------
+
+      await userRef.update({
+
+        status:
+          status,
+
+        updatedAt:
+          FieldValue.serverTimestamp()
+
+      });
+
+
+      // -----------------------------------------
+      // RESPONSE
+      // -----------------------------------------
+
+      return res.json({
+
+        success: true,
+
+        message:
+          status === "approved"
+            ? "User approved successfully."
+            : "User rejected successfully.",
+
+        user: {
+
+          id:
+            userDoc.id,
+
+          name:
+            targetUser.name ||
+            "User",
+
+          email:
+            targetUser.email ||
+            "",
+
+          role:
+            targetUser.role ||
+            "user",
+
+          status:
+            status
+
+        }
+
+      });
+
+
+    } catch (error) {
+
+      console.error(
+        "UPDATE user status error:",
+        error
+      );
+
+
+      return res.status(500).json({
+
+        success: false,
+
+        message:
+          "Unable to update user status."
 
       });
 
@@ -605,7 +1282,9 @@ app.post(
 
       const token =
         authHeader.startsWith("Bearer ")
-          ? authHeader.substring(7)
+          ? authHeader
+              .substring(7)
+              .trim()
           : "";
 
 
@@ -856,7 +1535,9 @@ app.post(
 
       const token =
         authHeader.startsWith("Bearer ")
-          ? authHeader.substring(7)
+          ? authHeader
+              .substring(7)
+              .trim()
           : "";
 
 
@@ -1871,8 +2552,8 @@ ${message.trim()}
           response =
             await ai.models.generateContent({
 
-            model:
-  "gemini-3.5-flash-lite",
+              model:
+                "gemini-3.5-flash-lite",
 
               contents:
                 prompt
