@@ -5209,3 +5209,365 @@ body.dark-mode .ai-form input::placeholder {
   }
 
 }
+/* =========================================================
+   USER MANAGEMENT
+   ========================================================= */
+
+.users-management {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+
+/* -----------------------------------------
+   USER SUMMARY CARDS
+   ----------------------------------------- */
+
+.users-summary {
+  display: grid;
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+
+.user-stat-card {
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--card-bg);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+
+.user-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+
+.user-stat-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--muted-text);
+}
+
+
+.user-stat-card strong {
+  display: block;
+  font-size: 28px;
+  line-height: 1;
+}
+
+
+/* -----------------------------------------
+   USERS TABLE CONTAINER
+   ----------------------------------------- */
+
+.users-table-wrapper {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--card-bg);
+}
+
+
+.users-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+
+.users-table-header h3 {
+  margin: 0 0 4px;
+}
+
+
+.users-table-header small {
+  color: var(--muted-text);
+}
+
+
+/* -----------------------------------------
+   TABLE
+   ----------------------------------------- */
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+
+.users-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+}
+
+
+.users-table th,
+.users-table td {
+  padding: 15px 20px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
+
+.users-table th {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-text);
+}
+
+
+.users-table td {
+  font-size: 14px;
+}
+
+
+.users-table tbody tr {
+  transition:
+    background 0.2s ease;
+}
+
+
+.users-table tbody tr:hover {
+  background: rgba(91, 111, 216, 0.035);
+}
+
+
+.users-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+
+/* -----------------------------------------
+   USER NAME
+   ----------------------------------------- */
+
+.user-table-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+
+.user-table-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 38px;
+  height: 38px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  background: var(--primary-color);
+  color: #ffffff;
+}
+
+
+.user-table-name strong {
+  font-size: 14px;
+}
+
+
+/* -----------------------------------------
+   ROLE
+   ----------------------------------------- */
+
+.user-role {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 6px 10px;
+
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  background: rgba(91, 111, 216, 0.10);
+}
+
+
+/* -----------------------------------------
+   STATUS
+   ----------------------------------------- */
+
+.user-status {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 6px 10px;
+
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+
+.user-status.approved {
+  background: rgba(34, 197, 94, 0.12);
+  color: #16a34a;
+}
+
+
+.user-status.pending {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
+
+.user-status.rejected {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+
+/* -----------------------------------------
+   USER ACTIONS
+   ----------------------------------------- */
+
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+.user-action-btn {
+  min-width: 80px;
+  padding: 8px 12px;
+
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+
+.danger-action {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+
+.danger-action:hover {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+
+
+/* -----------------------------------------
+   ADMIN LABEL
+   ----------------------------------------- */
+
+.user-admin-label {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 7px 11px;
+
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  color: var(--muted-text);
+
+  background: rgba(120, 120, 120, 0.10);
+}
+
+
+/* -----------------------------------------
+   EMPTY TABLE
+   ----------------------------------------- */
+
+.users-table .empty-table {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--muted-text);
+}
+
+
+/* -----------------------------------------
+   DARK MODE
+   ----------------------------------------- */
+
+body.dark-mode .user-stat-card,
+body.dark-mode .users-table-wrapper {
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+
+body.dark-mode .users-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+
+body.dark-mode .user-role {
+  background: rgba(91, 111, 216, 0.18);
+}
+
+
+body.dark-mode .user-admin-label {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+
+/* -----------------------------------------
+   TABLET
+   ----------------------------------------- */
+
+@media (max-width: 1000px) {
+
+  .users-summary {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+
+/* -----------------------------------------
+   MOBILE
+   ----------------------------------------- */
+
+@media (max-width: 600px) {
+
+  .users-summary {
+    grid-template-columns: 1fr;
+  }
+
+
+  .users-table-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+
+  .users-table-header button {
+    width: 100%;
+  }
+
+
+  .users-table {
+    min-width: 700px;
+  }
+
+}

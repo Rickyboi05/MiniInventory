@@ -1061,15 +1061,6 @@
 
           </div>
 
-
-          <button
-            class="secondary"
-            id="exportTransactionsBtn"
-            type="button"
-          >
-            ⇩ Export
-          </button>
-
         </div>
 
 
@@ -1184,177 +1175,263 @@
 
       <!-- REPORTS -->
 
-      <section
-        id="page-reports"
-        class="page"
+<section
+  id="page-reports"
+  class="page"
+>
+
+  <div class="page-heading">
+
+    <div>
+
+      <h1>
+        Reports
+      </h1>
+
+      <p>
+        View analytics and generate reports for your inventory.
+      </p>
+
+    </div>
+
+
+    <button
+      class="primary"
+      id="exportReportBtn"
+      type="button"
+    >
+      <i class="fa-solid fa-file-export"></i>
+      Export Report
+    </button>
+
+  </div>
+
+
+  <!-- REPORT STAT CARDS -->
+
+  <div class="cards">
+
+
+    <!-- TOTAL PRODUCTS -->
+
+    <div class="stat-card">
+
+      <span>
+        Total Products
+      </span>
+
+      <strong id="reportProducts">
+        0
+      </strong>
+
+      <small>
+        Current inventory items
+      </small>
+
+    </div>
+
+
+    <!-- STOCK IN -->
+
+    <div class="stat-card mint">
+
+      <span>
+        Stock In
+      </span>
+
+      <strong id="reportStockIn">
+        0
+      </strong>
+
+      <small>
+        Total units added
+      </small>
+
+    </div>
+
+
+    <!-- STOCK OUT -->
+
+    <div class="stat-card pink">
+
+      <span>
+        Stock Out
+      </span>
+
+      <strong id="reportStockOut">
+        0
+      </strong>
+
+      <small>
+        Total units removed
+      </small>
+
+    </div>
+
+
+    <!-- INVENTORY VALUE -->
+
+    <div class="stat-card purple">
+
+      <span>
+        Inventory Value
+      </span>
+
+      <strong id="reportInventory">
+        ₱0
+      </strong>
+
+      <small>
+        Current stock value
+      </small>
+
+    </div>
+
+
+    <!-- LOW STOCK -->
+
+    <div class="stat-card">
+
+      <span>
+        Low Stock
+      </span>
+
+      <strong id="reportLowStock">
+        0
+      </strong>
+
+      <small>
+        Products needing restock
+      </small>
+
+    </div>
+
+
+    <!-- OUT OF STOCK -->
+
+    <div class="stat-card mint">
+
+      <span>
+        Out of Stock
+      </span>
+
+      <strong id="reportOutOfStock">
+        0
+      </strong>
+
+      <small>
+        Products with no stock
+      </small>
+
+    </div>
+
+
+    <!-- TOTAL INVENTORY UNITS -->
+
+    <div class="stat-card pink">
+
+      <span>
+        Inventory Units
+      </span>
+
+      <strong id="reportInventoryUnits">
+        0
+      </strong>
+
+      <small>
+        Total available quantity
+      </small>
+
+    </div>
+
+
+  </div>
+
+
+  <!-- REPORT CHARTS -->
+
+  <div class="grid-two">
+
+
+    <!-- STOCK MOVEMENT -->
+
+    <div class="panel chart">
+
+      <h2>
+        Stock Movement
+      </h2>
+
+      <div
+        class="bars"
+        id="stockMovementChart"
       >
 
-        <div class="page-heading">
-
-          <div>
-
-            <h1>
-              Reports
-            </h1>
-
-            <p>
-              View analytics and generate reports for your inventory.
-            </p>
-
-          </div>
-
-
-          <button
-            class="primary"
-            id="exportReportBtn"
-            type="button"
-          >
-            ⇩ Export Report
-          </button>
-
+        <div>
+          Loading...
         </div>
 
+      </div>
 
-        <div class="cards">
-
-
-          <div class="stat-card">
-
-            <span>Total Products</span>
-
-            <strong id="reportProducts">
-              0
-            </strong>
-
-            <small>
-              Current inventory items
-            </small>
-
-          </div>
+    </div>
 
 
-          <div class="stat-card mint">
+    <!-- TOP CATEGORIES -->
 
-            <span>Stock In</span>
+    <div class="panel chart">
 
-            <strong id="reportStockIn">
-              0
-            </strong>
+      <h2>
+        Top Categories
+      </h2>
 
-            <small>
-              Total products added
-            </small>
+      <div
+        class="category-ring"
+        id="topCategoriesChart"
+      >
 
-          </div>
+        <span>
+          0
+        </span>
 
+        <small>
+          Total Products
+        </small>
 
-          <div class="stat-card pink">
+      </div>
 
-            <span>Stock Out</span>
-
-            <strong id="reportStockOut">
-              0
-            </strong>
-
-            <small>
-              Total products sold
-            </small>
-
-          </div>
+    </div>
 
 
-          <div class="stat-card purple">
-
-            <span>Inventory Value</span>
-
-            <strong id="reportInventory">
-              ₱0
-            </strong>
-
-            <small>
-              Current stock value
-            </small>
-
-          </div>
-
-        </div>
+  </div>
 
 
-        <div class="grid-two">
+  <!-- CATEGORY SUMMARY -->
+
+  <div class="panel report-category-panel">
+
+    <div class="panel-head">
+
+      <h2>
+        Category Summary
+      </h2>
+
+    </div>
 
 
-          <div class="panel chart">
+    <div
+      id="reportCategories"
+      class="report-category-list"
+    >
 
-            <h2>
-              Stock Movement
-            </h2>
+      <div>
+        Loading category summary...
+      </div>
 
-            <div
-              class="bars"
-              id="stockMovementChart"
-            >
+    </div>
 
-              <div>
-                Loading...
-              </div>
-
-            </div>
-
-          </div>
+  </div>
 
 
-          <div class="panel chart">
-
-            <h2>
-              Top Categories
-            </h2>
-
-            <div
-              class="category-ring"
-              id="topCategoriesChart"
-            >
-
-              <span>
-                0
-              </span>
-
-              <small>
-                Total Products
-              </small>
-
-            </div>
-
-          </div>
-
-
-        </div>
-
-
-        <div class="panel report-category-panel">
-
-          <div class="panel-head">
-
-            <h2>
-              Category Summary
-            </h2>
-
-          </div>
-
-
-          <div
-            id="reportCategories"
-            class="report-category-list"
-          >
-
-            <div>
-              Loading category summary...
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
+</section>
 
 
 
@@ -1577,47 +1654,167 @@
 
 
           <!-- USERS -->
+<div
+  class="settings-content settings-section"
+  id="settings-users"
+>
 
-          <div
-            class="settings-content settings-section"
-            id="settings-users"
-          >
+  <h2>Users</h2>
 
-            <h2>
-              Users
-            </h2>
-
-            <p>
-              Manage users who can access the inventory system.
-            </p>
+  <p>
+    Manage users who can access the inventory system.
+  </p>
 
 
-            <div class="settings-placeholder">
+  <!-- USER MANAGEMENT -->
 
-              <div class="placeholder-icon">
-                ♙
-              </div>
+  <div class="users-management">
 
-              <h3>
-                User Management
-              </h3>
+    <!-- SUMMARY -->
 
-              <p>
-                User management will be available here.
-              </p>
+    <div class="users-summary">
+
+      <div class="user-stat-card">
+
+        <span class="user-stat-label">
+          Total Users
+        </span>
+
+        <strong id="totalUsersCount">
+          0
+        </strong>
+
+      </div>
 
 
-              <button
-                type="button"
-                class="primary"
-                id="addUserBtn"
+      <div class="user-stat-card">
+
+        <span class="user-stat-label">
+          Pending
+        </span>
+
+        <strong id="pendingUsersCount">
+          0
+        </strong>
+
+      </div>
+
+
+      <div class="user-stat-card">
+
+        <span class="user-stat-label">
+          Approved
+        </span>
+
+        <strong id="approvedUsersCount">
+          0
+        </strong>
+
+      </div>
+
+
+      <div class="user-stat-card">
+
+        <span class="user-stat-label">
+          Rejected
+        </span>
+
+        <strong id="rejectedUsersCount">
+          0
+        </strong>
+
+      </div>
+
+    </div>
+
+
+    <!-- USERS TABLE -->
+
+    <div class="users-table-wrapper">
+
+      <div class="users-table-header">
+
+        <div>
+
+          <h3>
+            Registered Users
+          </h3>
+
+          <small>
+            Review and manage account access.
+          </small>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="secondary"
+          id="refreshUsersBtn"
+        >
+          ↻ Refresh
+        </button>
+
+      </div>
+
+
+      <div class="table-scroll">
+
+        <table class="users-table">
+
+          <thead>
+
+            <tr>
+
+              <th>
+                User
+              </th>
+
+              <th>
+                Email
+              </th>
+
+              <th>
+                Role
+              </th>
+
+              <th>
+                Status
+              </th>
+
+              <th>
+                Action
+              </th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody id="usersTableBody">
+
+            <tr>
+
+              <td
+                colspan="5"
+                class="empty-table"
               >
-                ＋ Add User
-              </button>
+                Loading users...
+              </td>
 
-            </div>
+            </tr>
 
-          </div>
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
 
 
 

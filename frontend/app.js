@@ -49,6 +49,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
 });
 // =========================================================
+// SHOW AUTHENTICATED APP
+// =========================================================
+
+function showAuthenticatedApp() {
+
+  const authScreen =
+    document.getElementById("authScreen");
+
+  const appShell =
+    document.getElementById("appShell");
+
+  if (authScreen) {
+    authScreen.classList.remove("active");
+    authScreen.style.display = "none";
+  }
+
+  if (appShell) {
+    appShell.classList.add("active");
+    appShell.style.display = "flex";
+  }
+
+  updateDashboardGreeting();
+  loadSettings();
+  loadProducts();
+}
+// =========================================================
 // AUTHENTICATION
 // =========================================================
 
@@ -225,6 +251,19 @@ function setupAuth() {
 
       try {
 
+        // -----------------------------------------
+        // REMOVE ANY OLD TOKEN BEFORE LOGIN
+        // -----------------------------------------
+
+        localStorage.removeItem(
+          "stocklyAuthToken"
+        );
+
+        localStorage.removeItem(
+          "stocklyUser"
+        );
+
+
         const res =
           await fetch(
             `${API}/api/auth/login`,
@@ -251,7 +290,15 @@ function setupAuth() {
           await res.json();
 
 
-        if (!res.ok || !data.success) {
+        // -----------------------------------------
+        // BLOCK PENDING / REJECTED / INVALID LOGIN
+        // -----------------------------------------
+
+        if (
+          !res.ok ||
+          !data.success ||
+          !data.token
+        ) {
 
           throw new Error(
             data.message ||
@@ -260,6 +307,10 @@ function setupAuth() {
 
         }
 
+
+        // -----------------------------------------
+        // ONLY APPROVED USERS REACH THIS POINT
+        // -----------------------------------------
 
         localStorage.setItem(
           "stocklyAuthToken",
@@ -295,6 +346,21 @@ function setupAuth() {
           "Login error:",
           err
         );
+
+
+        // Make absolutely sure that a failed
+        // login cannot leave an old session active.
+
+        localStorage.removeItem(
+          "stocklyAuthToken"
+        );
+
+        localStorage.removeItem(
+          "stocklyUser"
+        );
+
+
+        showLoggedOutApp();
 
 
         showAuthMessage(
@@ -454,7 +520,10 @@ function setupAuth() {
           await res.json();
 
 
-        if (!res.ok || !data.success) {
+        if (
+          !res.ok ||
+          !data.success
+        ) {
 
           throw new Error(
             data.message ||
@@ -462,6 +531,28 @@ function setupAuth() {
           );
 
         }
+
+
+        // -----------------------------------------
+        // IMPORTANT:
+        // REGISTRATION MUST NEVER LOG USER IN
+        // -----------------------------------------
+
+        localStorage.removeItem(
+          "stocklyAuthToken"
+        );
+
+        localStorage.removeItem(
+          "stocklyUser"
+        );
+
+        localStorage.removeItem(
+          "stocklyProfileName"
+        );
+
+        localStorage.removeItem(
+          "stocklyProfileRole"
+        );
 
 
         registerForm.reset();
@@ -490,9 +581,13 @@ function setupAuth() {
         }
 
 
+        // -----------------------------------------
+        // ACCOUNT IS NOW WAITING FOR ADMIN APPROVAL
+        // -----------------------------------------
+
         showAuthMessage(
           "loginMessage",
-          "Account created successfully. You can now sign in.",
+          "Account created successfully. Your account is now pending admin approval. You can sign in once the administrator approves your account.",
           "success"
         );
 
@@ -542,7 +637,10 @@ function setupAuth() {
     );
 
 
-  if (token && savedUser) {
+  if (
+    token &&
+    savedUser
+  ) {
 
     try {
 
@@ -550,19 +648,43 @@ function setupAuth() {
         JSON.parse(savedUser);
 
 
-      if (user?.email) {
+      // -----------------------------------------
+      // ONLY RESTORE A VALID USER SESSION
+      // -----------------------------------------
+
+      if (
+        user?.email &&
+        user?.status !== "pending" &&
+        user?.status !== "rejected"
+      ) {
 
         showAuthenticatedApp();
 
       } else {
 
-        logout();
+        localStorage.removeItem(
+          "stocklyAuthToken"
+        );
+
+        localStorage.removeItem(
+          "stocklyUser"
+        );
+
+        showLoggedOutApp();
 
       }
 
     } catch {
 
-      logout();
+      localStorage.removeItem(
+        "stocklyAuthToken"
+      );
+
+      localStorage.removeItem(
+        "stocklyUser"
+      );
+
+      showLoggedOutApp();
 
     }
 
@@ -574,41 +696,134 @@ function setupAuth() {
 
 }
 
-
 // =========================================================
-// AUTH UI
+// LOAD PRODUCTS
 // =========================================================
 
-function showAuthenticatedApp() {
+async function loadProducts() {
 
-  const authScreen =
-    document.getElementById("authScreen");
+  const token =
+    localStorage.getItem("stocklyAuthToken");
 
-  const appShell =
-    document.getElementById("appShell");
-
-
-  if (authScreen) {
-
-    authScreen.style.display =
-      "none";
-
+  if (!token) {
+    return;
   }
 
+  showTableLoading(
+    "productsBody",
+    "Loading products...",
+    6
+  );
 
-  if (appShell) {
+  try {
 
-    appShell.style.display =
-      "flex";
+    const res =
+      await fetchWithTimeout(
+        `${API}/api/products`,
+        {
+          method: "GET",
+
+          headers: {
+            Authorization:
+              `Bearer ${token}`,
+
+            "Content-Type":
+              "application/json"
+          }
+        },
+        30000
+      );
+
+    console.log(
+      "Products response status:",
+      res.status
+    );
+
+    if (!res.ok) {
+      throw new Error(
+        `Server error: ${res.status}`
+      );
+    }
+
+    const data =
+      await res.json();
+
+    console.log(
+      "Products API response:",
+      data
+    );
+
+    if (!data.success) {
+      throw new Error(
+        data.message ||
+        "Unable to load products."
+      );
+    }
+
+    products =
+      Array.isArray(data.products)
+        ? data.products
+        : [];
+
+    // =====================================================
+    // REPORT CARDS
+    // =====================================================
+
+    updateReportCards();
+
+    // =====================================================
+    // PRODUCTS
+    // =====================================================
+
+    renderProducts(products);
+
+    // =====================================================
+    // DASHBOARD
+    // =====================================================
+
+    updateDashboard();
+
+    // =====================================================
+    // NOTIFICATIONS
+    // =====================================================
+
+    updateNotifications();
+
+    // =====================================================
+    // CATEGORY FILTER
+    // =====================================================
+
+    setupCategoryFilter();
+
+    // =====================================================
+    // CATEGORIES
+    // =====================================================
+
+    renderCategories();
+
+    // =====================================================
+    // DASHBOARD TRANSACTIONS
+    // =====================================================
+
+    await loadDashboardTransactions();
+
+  } catch (err) {
+
+    console.error(
+      "Products loading error:",
+      err
+    );
+
+    products = [];
+
+    updateReportCards();
+    renderProducts([]);
+    updateDashboard();
+    renderCategories();
+
+    showProductLoadingError();
 
   }
-
-
-  loadAuthenticatedUser();
-
-  loadProducts();
-
-  updateDateTime();
 
 }
 
@@ -625,20 +840,12 @@ function showLoggedOutApp() {
   const appShell =
     document.getElementById("appShell");
 
-
   if (authScreen) {
-
-    authScreen.style.display =
-      "flex";
-
+    authScreen.style.display = "flex";
   }
 
-
   if (appShell) {
-
-    appShell.style.display =
-      "none";
-
+    appShell.style.display = "none";
   }
 
 }
@@ -651,46 +858,36 @@ function showLoggedOutApp() {
 function loadAuthenticatedUser() {
 
   const savedUser =
-    localStorage.getItem(
-      "stocklyUser"
-    );
-
+    localStorage.getItem("stocklyUser");
 
   if (!savedUser) {
     return;
   }
-
 
   try {
 
     const user =
       JSON.parse(savedUser);
 
-
     const name =
       user.name ||
       "User";
 
-
     const role =
       user.role ||
       "Inventory Manager";
-
 
     localStorage.setItem(
       "stocklyProfileName",
       name
     );
 
-
     localStorage.setItem(
       "stocklyProfileRole",
       role
     );
 
-
     loadSettings();
-
 
   } catch (err) {
 
@@ -700,36 +897,6 @@ function loadAuthenticatedUser() {
     );
 
   }
-
-}
-
-
-// =========================================================
-// LOGOUT
-// =========================================================
-
-function logout() {
-
-  localStorage.removeItem(
-    "stocklyAuthToken"
-  );
-
-
-  localStorage.removeItem(
-    "stocklyUser"
-  );
-
-
-  products = [];
-
-  allTransactions = [];
-
-  filteredTransactions = [];
-
-  editingProductId = null;
-
-
-  showLoggedOutApp();
 
 }
 
@@ -747,15 +914,12 @@ function showAuthMessage(
   const element =
     document.getElementById(id);
 
-
   if (!element) {
     return;
   }
 
-
   element.textContent =
     message;
-
 
   element.className =
     `auth-message ${type}`;
@@ -768,11 +932,9 @@ function clearAuthMessage(id) {
   const element =
     document.getElementById(id);
 
-
   if (!element) {
     return;
   }
-
 
   element.textContent = "";
 
@@ -784,13 +946,9 @@ function clearAuthMessage(id) {
 
 function clearAuthMessages() {
 
-  clearAuthMessage(
-    "loginMessage"
-  );
+  clearAuthMessage("loginMessage");
 
-  clearAuthMessage(
-    "registerMessage"
-  );
+  clearAuthMessage("registerMessage");
 
 }
 
@@ -809,12 +967,10 @@ function setButtonLoading(
     return;
   }
 
-
   if (loading) {
 
     button.dataset.originalText =
       button.textContent;
-
 
     button.disabled = true;
 
@@ -857,36 +1013,24 @@ function showTableLoading(
 ) {
 
   const tbody =
-    document.getElementById(
-      tbodyId
-    );
-
+    document.getElementById(tbodyId);
 
   if (!tbody) {
     return;
   }
 
-
   tbody.innerHTML = `
-
     <tr class="loading-row">
-
       <td colspan="${colspan}">
-
         <div class="loading-state">
-
           <span class="loading-spinner"></span>
 
           <span>
             ${escapeHtml(message)}
           </span>
-
         </div>
-
       </td>
-
     </tr>
-
   `;
 
 }
@@ -905,17 +1049,13 @@ async function fetchWithTimeout(
   const controller =
     new AbortController();
 
-
   const timer =
     setTimeout(
       () => {
-
         controller.abort();
-
       },
       timeout
     );
-
 
   try {
 
@@ -936,6 +1076,7 @@ async function fetchWithTimeout(
 
 }
 
+
 // =========================================================
 // NAVIGATION
 // =========================================================
@@ -944,14 +1085,14 @@ function setupNavigation() {
 
   document
     .querySelectorAll(".nav-item")
-    .forEach(btn => {
+    .forEach(button => {
 
-      btn.addEventListener(
+      button.addEventListener(
         "click",
         () => {
 
           showPage(
-            btn.dataset.page
+            button.dataset.page
           );
 
         }
@@ -962,16 +1103,16 @@ function setupNavigation() {
 
   document
     .querySelectorAll("[data-page-link]")
-    .forEach(el => {
+    .forEach(element => {
 
-      el.addEventListener(
+      element.addEventListener(
         "click",
-        e => {
+        event => {
 
-          e.preventDefault();
+          event.preventDefault();
 
           showPage(
-            el.dataset.pageLink
+            element.dataset.pageLink
           );
 
         }
@@ -1038,9 +1179,9 @@ function showPage(page) {
 
   document
     .querySelectorAll(".page")
-    .forEach(p => {
+    .forEach(pageElement => {
 
-      p.classList.remove(
+      pageElement.classList.remove(
         "active-page"
       );
 
@@ -1074,6 +1215,10 @@ function showPage(page) {
     });
 
 
+  // =====================================================
+  // TRANSACTIONS
+  // =====================================================
+
   if (page === "transactions") {
 
     loadTransactions();
@@ -1081,16 +1226,24 @@ function showPage(page) {
   }
 
 
-  if (page === "dashboard") {
+  // =====================================================
+  // DASHBOARD
+  // =====================================================
 
-    loadDashboardTransactions();
+  if (page === "dashboard") {
 
     updateDashboard();
 
     updateDashboardGreeting();
 
+    loadDashboardTransactions();
+
   }
 
+
+  // =====================================================
+  // CATEGORIES
+  // =====================================================
 
   if (page === "categories") {
 
@@ -1099,12 +1252,22 @@ function showPage(page) {
   }
 
 
+  // =====================================================
+  // REPORTS
+  // =====================================================
+
   if (page === "reports") {
+
+    updateReportCards();
 
     loadReports();
 
   }
 
+
+  // =====================================================
+  // SETTINGS
+  // =====================================================
 
   if (page === "settings") {
 
@@ -1113,128 +1276,91 @@ function showPage(page) {
   }
 
 }
+
+
 // =========================================================
-// LOAD PRODUCTS
+// UPDATE REPORT CARDS
 // =========================================================
 
-async function loadProducts() {
+function updateReportCards() {
 
-  const token =
-    localStorage.getItem(
-      "stocklyAuthToken"
-    );
+  const list =
+    Array.isArray(products)
+      ? products
+      : [];
+
+  let inventoryUnits = 0;
+
+  let lowStockCount = 0;
+
+  let outOfStockCount = 0;
+
+  let inventoryValue = 0;
 
 
-  if (!token) {
-    return;
-  }
+  list.forEach(product => {
+
+    const quantity =
+      Number(product.quantity) || 0;
+
+    const minimum =
+      Number(product.minimum) || 0;
+
+    const price =
+      Number(product.price) || 0;
 
 
-  showTableLoading(
-    "productsBody",
-    "Loading products...",
-    6
+    inventoryUnits +=
+      quantity;
+
+    inventoryValue +=
+      price * quantity;
+
+
+    if (quantity <= 0) {
+
+      outOfStockCount++;
+
+    } else if (
+      quantity <= minimum
+    ) {
+
+      lowStockCount++;
+
+    }
+
+  });
+
+
+  setText(
+    "reportProducts",
+    list.length
   );
 
+  setText(
+    "reportLowStock",
+    lowStockCount
+  );
 
-  try {
+  setText(
+    "reportOutOfStock",
+    outOfStockCount
+  );
 
-    const res =
-      await fetch(
-        `${API}/api/products`,
-        {
-          method: "GET",
-          headers: {
-            "Authorization":
-              `Bearer ${token}`,
-            "Content-Type":
-              "application/json"
-          }
-        }
-      );
+  setText(
+    "reportInventoryUnits",
+    inventoryUnits
+  );
 
-
-    console.log(
-      "Products response status:",
-      res.status
-    );
-
-
-    if (!res.ok) {
-
-      throw new Error(
-        `Server error: ${res.status}`
-      );
-
-    }
-
-
-    const data =
-      await res.json();
-
-
-    console.log(
-      "Products API response:",
-      data
-    );
-
-
-    if (!data.success) {
-
-      throw new Error(
-        data.message ||
-        "Unable to load products."
-      );
-
-    }
-
-
-    products =
-      Array.isArray(data.products)
-        ? data.products
-        : [];
-
-
-    renderProducts(
-      products
-    );
-
-
-    updateNotifications();
-
-    updateDashboard();
-
-    setupCategoryFilter();
-
-    renderCategories();
-
-
-    await loadDashboardTransactions();
-
-
-  } catch (err) {
-
-    console.error(
-      "Products loading error:",
-      err
-    );
-
-
-    products = [];
-
-
-    renderProducts([]);
-
-    updateDashboard();
-
-    renderCategories();
-
-
-    showProductLoadingError();
-
-  }
+  setText(
+    "reportInventory",
+    formatCurrency(
+      inventoryValue
+    )
+  );
 
 }
+
 
 // =========================================================
 // DASHBOARD
@@ -1242,24 +1368,23 @@ async function loadProducts() {
 
 function updateDashboard() {
 
+  const list =
+    Array.isArray(products)
+      ? products
+      : [];
+
   const total =
-    products.length;
+    list.length;
 
 
   const low =
-    products.filter(product => {
+    list.filter(product => {
 
       const quantity =
-        Number(
-          product.quantity || 0
-        );
-
+        Number(product.quantity) || 0;
 
       const minimum =
-        Number(
-          product.minimum || 0
-        );
-
+        Number(product.minimum) || 0;
 
       return (
         quantity > 0 &&
@@ -1270,10 +1395,10 @@ function updateDashboard() {
 
 
   const out =
-    products.filter(product => {
+    list.filter(product => {
 
-      return Number(
-        product.quantity || 0
+      return (
+        Number(product.quantity) || 0
       ) === 0;
 
     }).length;
@@ -1287,16 +1412,16 @@ function updateDashboard() {
 
 
   const value =
-    products.reduce(
+    list.reduce(
       (sum, product) => {
 
         return (
           sum +
-          Number(
-            product.price || 0
+          (
+            Number(product.price) || 0
           ) *
-          Number(
-            product.quantity || 0
+          (
+            Number(product.quantity) || 0
           )
         );
 
@@ -1310,48 +1435,40 @@ function updateDashboard() {
     total
   );
 
-
   setText(
     "lowStock",
     low
   );
-
 
   setText(
     "outStock",
     out
   );
 
-
   setText(
     "inventoryValue",
     formatCurrency(value)
   );
-
 
   setText(
     "reportInventory",
     formatCurrency(value)
   );
 
-
   setText(
     "donutTotal",
     total
   );
-
 
   setText(
     "inStockCount",
     inStock
   );
 
-
   setText(
     "lowStockCount",
     low
   );
-
 
   setText(
     "outStockCount",
@@ -1359,32 +1476,31 @@ function updateDashboard() {
   );
 
 
-  const pct = number => {
+  const percentage =
+    number => {
 
-    return total
-      ? `${Math.round(
-          number / total * 100
-        )}%`
-      : "0%";
+      return total
+        ? `${Math.round(
+            number / total * 100
+          )}%`
+        : "0%";
 
-  };
+    };
 
 
   setText(
     "inStockPct",
-    pct(inStock)
+    percentage(inStock)
   );
-
 
   setText(
     "lowStockPct",
-    pct(low)
+    percentage(low)
   );
-
 
   setText(
     "outStockPct",
-    pct(out)
+    percentage(out)
   );
 
 
@@ -1424,7 +1540,6 @@ function updateDashboardGreeting() {
       "dashboardGreeting"
     );
 
-
   if (!dashboardGreeting) {
     return;
   }
@@ -1456,7 +1571,10 @@ function updateDashboardGreeting() {
     "Good morning";
 
 
-  if (hour >= 12 && hour < 18) {
+  if (
+    hour >= 12 &&
+    hour < 18
+  ) {
 
     greeting =
       "Good afternoon";
@@ -1489,12 +1607,10 @@ function updateDateTime() {
       "currentDate"
     );
 
-
   const currentTime =
     document.getElementById(
       "currentTime"
     );
-
 
   const now =
     new Date();
@@ -1555,16 +1671,10 @@ function updateLowStockNotice() {
     products.filter(product => {
 
       const quantity =
-        Number(
-          product.quantity || 0
-        );
-
+        Number(product.quantity) || 0;
 
       const minimum =
-        Number(
-          product.minimum || 0
-        );
-
+        Number(product.minimum) || 0;
 
       return (
         quantity > 0 &&
@@ -1599,7 +1709,6 @@ async function loadDashboardTransactions() {
 
 
   container.innerHTML = `
-
     <div class="loading-state">
 
       <span class="loading-spinner"></span>
@@ -1609,7 +1718,6 @@ async function loadDashboardTransactions() {
       </span>
 
     </div>
-
   `;
 
 
@@ -1634,6 +1742,8 @@ async function loadDashboardTransactions() {
       await fetchWithTimeout(
         `${API}/api/transactions`,
         {
+          method: "GET",
+
           headers: {
             Authorization:
               `Bearer ${token}`
@@ -1673,10 +1783,7 @@ async function loadDashboardTransactions() {
 
 
     const recent =
-      transactions.slice(
-        0,
-        3
-      );
+      transactions.slice(0, 3);
 
 
     if (!recent.length) {
@@ -1701,6 +1808,12 @@ async function loadDashboardTransactions() {
             "Stock In";
 
 
+          const quantity =
+            Number(
+              transaction.quantity
+            ) || 0;
+
+
           return `
             <div>
 
@@ -1711,8 +1824,13 @@ async function loadDashboardTransactions() {
                     : "red-text"
                 }"
               >
-                ${isStockIn ? "↑" : "↓"}
+                ${
+                  isStockIn
+                    ? "↑"
+                    : "↓"
+                }
               </span>
+
 
               <span>
 
@@ -1734,6 +1852,7 @@ async function loadDashboardTransactions() {
 
               </span>
 
+
               <b
                 class="${
                   isStockIn
@@ -1741,15 +1860,11 @@ async function loadDashboardTransactions() {
                     : "red-text"
                 }"
               >
-
                 ${
                   isStockIn
                     ? "+"
                     : "-"
-                }${Number(
-                  transaction.quantity || 0
-                )} pcs
-
+                }${quantity} pcs
               </b>
 
             </div>
@@ -1776,6 +1891,8 @@ async function loadDashboardTransactions() {
   }
 
 }
+
+
 // =========================================================
 // ADD PRODUCT
 // =========================================================
@@ -1795,42 +1912,42 @@ function setupProductForm() {
 
   form.addEventListener(
     "submit",
-    async e => {
+    async event => {
 
-      e.preventDefault();
+      event.preventDefault();
 
 
-      const f =
+      const formData =
         new FormData(form);
 
 
       const name =
         String(
-          f.get("name") || ""
+          formData.get("name") || ""
         ).trim();
 
 
       const category =
         String(
-          f.get("category") || ""
+          formData.get("category") || ""
         ).trim();
 
 
       const price =
         Number(
-          f.get("price")
+          formData.get("price")
         );
 
 
       const quantity =
         Number(
-          f.get("quantity")
+          formData.get("quantity")
         );
 
 
       const minimum =
         Number(
-          f.get("minimum")
+          formData.get("minimum")
         );
 
 
@@ -1919,7 +2036,6 @@ function setupProductForm() {
           await fetch(
             `${API}/api/products`,
             {
-
               method: "POST",
 
               headers: {
@@ -1932,7 +2048,6 @@ function setupProductForm() {
 
               body:
                 JSON.stringify(payload)
-
             }
           );
 
@@ -1941,7 +2056,10 @@ function setupProductForm() {
           await res.json();
 
 
-        if (!res.ok || !data.success) {
+        if (
+          !res.ok ||
+          !data.success
+        ) {
 
           throw new Error(
             data.message ||
@@ -1960,7 +2078,6 @@ function setupProductForm() {
 
 
         await loadProducts();
-
 
         showPage("products");
 
@@ -2035,9 +2152,9 @@ function setupEditProduct() {
 
   modal.addEventListener(
     "click",
-    e => {
+    event => {
 
-      if (e.target === modal) {
+      if (event.target === modal) {
 
         closeEditProduct();
 
@@ -2049,9 +2166,9 @@ function setupEditProduct() {
 
   form.addEventListener(
     "submit",
-    async e => {
+    async event => {
 
-      e.preventDefault();
+      event.preventDefault();
 
 
       if (!editingProductId) {
@@ -2059,37 +2176,37 @@ function setupEditProduct() {
       }
 
 
-      const f =
+      const formData =
         new FormData(form);
 
 
       const name =
         String(
-          f.get("name") || ""
+          formData.get("name") || ""
         ).trim();
 
 
       const category =
         String(
-          f.get("category") || ""
+          formData.get("category") || ""
         ).trim();
 
 
       const price =
         Number(
-          f.get("price")
+          formData.get("price")
         );
 
 
       const quantity =
         Number(
-          f.get("quantity")
+          formData.get("quantity")
         );
 
 
       const minimum =
         Number(
-          f.get("minimum")
+          formData.get("minimum")
         );
 
 
@@ -2178,7 +2295,6 @@ function setupEditProduct() {
           await fetch(
             `${API}/api/products/${editingProductId}`,
             {
-
               method: "PUT",
 
               headers: {
@@ -2191,7 +2307,6 @@ function setupEditProduct() {
 
               body:
                 JSON.stringify(payload)
-
             }
           );
 
@@ -2200,7 +2315,10 @@ function setupEditProduct() {
           await res.json();
 
 
-        if (!res.ok || !data.success) {
+        if (
+          !res.ok ||
+          !data.success
+        ) {
 
           throw new Error(
             data.message ||
@@ -2215,7 +2333,7 @@ function setupEditProduct() {
         );
 
 
-       closeEditProduct();
+        closeEditProduct();
 
         await loadProducts();
 
@@ -2251,8 +2369,8 @@ function openEditProduct(id) {
 
   const product =
     products.find(
-      p =>
-        String(p.id) ===
+      product =>
+        String(product.id) ===
         String(id)
     );
 
@@ -2345,7 +2463,6 @@ function openEditProduct(id) {
 
   modal.classList.add("open");
 
-
   name?.focus();
 
 }
@@ -2397,8 +2514,8 @@ async function deleteProduct(id) {
 
   const product =
     products.find(
-      p =>
-        String(p.id) ===
+      product =>
+        String(product.id) ===
         String(id)
     );
 
@@ -2420,7 +2537,9 @@ async function deleteProduct(id) {
     );
 
 
-  if (deleteConfirmation !== "false") {
+  if (
+    deleteConfirmation !== "false"
+  ) {
 
     const confirmed =
       confirm(
@@ -2447,14 +2566,12 @@ async function deleteProduct(id) {
       await fetch(
         `${API}/api/products/${id}`,
         {
-
           method: "DELETE",
 
           headers: {
             Authorization:
               `Bearer ${token}`
           }
-
         }
       );
 
@@ -2463,7 +2580,10 @@ async function deleteProduct(id) {
       await res.json();
 
 
-    if (!res.ok || !data.success) {
+    if (
+      !res.ok ||
+      !data.success
+    ) {
 
       throw new Error(
         data.message ||
@@ -2520,21 +2640,22 @@ function setupCategoryFilter() {
     categorySelect.value;
 
 
-  const categories = [
-    ...new Set(
-      products
-        .map(
-          product =>
-            String(
-              product.category || ""
-            ).trim()
-        )
-        .filter(
-          category =>
-            category
-        )
-    )
-  ].sort();
+  const categories =
+    [
+      ...new Set(
+        products
+          .map(
+            product =>
+              String(
+                product.category || ""
+              ).trim()
+          )
+          .filter(
+            category =>
+              category
+          )
+      )
+    ].sort();
 
 
   categorySelect.innerHTML = `
@@ -2547,13 +2668,9 @@ function setupCategoryFilter() {
       .map(
         category => `
           <option
-            value="${escapeHtml(
-              category
-            )}"
+            value="${escapeHtml(category)}"
           >
-            ${escapeHtml(
-              category
-            )}
+            ${escapeHtml(category)}
           </option>
         `
       )
@@ -2562,7 +2679,11 @@ function setupCategoryFilter() {
   `;
 
 
-  if (categories.includes(currentValue)) {
+  if (
+    categories.includes(
+      currentValue
+    )
+  ) {
 
     categorySelect.value =
       currentValue;
@@ -2605,12 +2726,9 @@ function renderCategories() {
     `;
 
     return;
+
   }
 
-
-  // =======================================================
-  // GROUP PRODUCTS BY CATEGORY
-  // =======================================================
 
   const categoryMap = {};
 
@@ -2659,19 +2777,19 @@ function renderCategories() {
 
     categoryMap[categoryKey]
       .value +=
-      Number(
-        product.price || 0
+      (
+        Number(
+          product.price || 0
+        )
       ) *
-      Number(
-        product.quantity || 0
+      (
+        Number(
+          product.quantity || 0
+        )
       );
 
   });
 
-
-  // =======================================================
-  // SORT CATEGORIES
-  // =======================================================
 
   const categories =
     Object.values(categoryMap)
@@ -2680,10 +2798,6 @@ function renderCategories() {
           b.units - a.units
       );
 
-
-  // =======================================================
-  // DISPLAY CATEGORY CARDS
-  // =======================================================
 
   container.innerHTML =
     categories
@@ -2768,8 +2882,6 @@ function renderCategories() {
                 )}
               </small>
 
-
-              <!-- PRODUCTS INSIDE CATEGORY -->
 
               <div
                 id="categoryProducts-${index}"
@@ -2905,6 +3017,8 @@ function toggleCategoryProducts(index) {
   }
 
 }
+
+
 // =========================================================
 // SEARCH + FILTER
 // =========================================================
@@ -2976,10 +3090,6 @@ function filterProducts() {
         .toLowerCase();
 
 
-      // -----------------------------------------
-      // SEARCH
-      // -----------------------------------------
-
       const matchesGlobalSearch =
         !globalTerm ||
         name.includes(globalTerm) ||
@@ -2992,18 +3102,10 @@ function filterProducts() {
         productCategory.includes(productTerm);
 
 
-      // -----------------------------------------
-      // CATEGORY
-      // -----------------------------------------
-
       const matchesCategory =
         category === "All Categories" ||
         product.category === category;
 
-
-      // -----------------------------------------
-      // STATUS
-      // -----------------------------------------
 
       const quantity =
         Number(
@@ -3052,11 +3154,10 @@ function filterProducts() {
     });
 
 
-  renderProducts(
-    filtered
-  );
+  renderProducts(filtered);
 
 }
+
 
 // =========================================================
 // TRANSACTION FILTERS
@@ -3159,7 +3260,6 @@ function renderFilteredTransactions() {
     if (body) {
 
       body.innerHTML = `
-
         <tr>
 
           <td
@@ -3170,11 +3270,9 @@ function renderFilteredTransactions() {
           </td>
 
         </tr>
-
       `;
 
     }
-
 
     return;
 
@@ -3218,9 +3316,7 @@ function renderFilteredTransactions() {
 
 
         if (!startDate && !endDate) {
-
           return true;
-
         }
 
 
@@ -3259,9 +3355,7 @@ function renderFilteredTransactions() {
     filtered;
 
 
-  renderTransactions(
-    filtered
-  );
+  renderTransactions(filtered);
 
 }
 
@@ -3307,7 +3401,11 @@ function getTransactionDate(value) {
       new Date(value);
 
 
-    if (Number.isNaN(date.getTime())) {
+    if (
+      Number.isNaN(
+        date.getTime()
+      )
+    ) {
 
       return null;
 
@@ -3371,6 +3469,8 @@ async function loadTransactions() {
       await fetchWithTimeout(
         `${API}/api/transactions`,
         {
+          method: "GET",
+
           headers: {
             Authorization:
               `Bearer ${token}`
@@ -3426,7 +3526,6 @@ async function loadTransactions() {
 
 
     body.innerHTML = `
-
       <tr>
 
         <td
@@ -3435,17 +3534,14 @@ async function loadTransactions() {
         >
           Unable to load transactions.
           Please try again.
-
         </td>
 
       </tr>
-
     `;
 
   }
 
 }
-
 // =========================================================
 // RENDER TRANSACTIONS
 // =========================================================
@@ -3579,6 +3675,13 @@ function renderTransactions(transactions) {
 
 async function loadReports() {
 
+  // Always update product-based cards first.
+  // This makes the report cards appear even
+  // before transaction data finishes loading.
+
+  updateReportCards();
+
+
   try {
 
     const token =
@@ -3587,15 +3690,27 @@ async function loadReports() {
       );
 
 
+    if (!token) {
+
+      throw new Error(
+        "Authentication required."
+      );
+
+    }
+
+
     const res =
-      await fetch(
+      await fetchWithTimeout(
         `${API}/api/transactions`,
         {
+          method: "GET",
+
           headers: {
             Authorization:
               `Bearer ${token}`
           }
-        }
+        },
+        30000
       );
 
 
@@ -3612,7 +3727,9 @@ async function loadReports() {
       await res.json();
 
 
-    if (!data.success) {
+    if (
+      !data.success
+    ) {
 
       throw new Error(
         data.message ||
@@ -3623,22 +3740,41 @@ async function loadReports() {
 
 
     const transactions =
-      Array.isArray(data.transactions)
+      Array.isArray(
+        data.transactions
+      )
         ? data.transactions
         : [];
 
+
+    // =====================================================
+    // REPORT SUMMARY
+    // =====================================================
 
     updateReportSummary(
       transactions
     );
 
 
+    // =====================================================
+    // STOCK MOVEMENT
+    // =====================================================
+
     renderStockMovement(
       transactions
     );
 
 
+    // =====================================================
+    // TOP CATEGORY
+    // =====================================================
+
     renderTopCategories();
+
+
+    // =====================================================
+    // CATEGORY SUMMARY
+    // =====================================================
 
     renderCategorySummary();
 
@@ -3651,12 +3787,11 @@ async function loadReports() {
     );
 
 
-    setText(
-      "reportProducts",
-      products.length
-    );
+    // Keep product-based cards working
+    updateReportCards();
 
 
+    // Transaction-based values
     setText(
       "reportStockIn",
       "0 pcs"
@@ -3669,12 +3804,7 @@ async function loadReports() {
     );
 
 
-    setText(
-      "reportInventory",
-      formatCurrency(0)
-    );
-
-
+    // Stock movement error
     const chart =
       document.getElementById(
         "stockMovementChart"
@@ -3692,6 +3822,7 @@ async function loadReports() {
     }
 
 
+    // Top categories fallback
     const categoryChart =
       document.getElementById(
         "topCategoriesChart"
@@ -3707,10 +3838,27 @@ async function loadReports() {
 
     }
 
+
+    // Category summary fallback
+    const categorySummary =
+      document.getElementById(
+        "reportCategories"
+      );
+
+
+    if (categorySummary) {
+
+      categorySummary.innerHTML = `
+        <div>
+          Unable to load category report.
+        </div>
+      `;
+
+    }
+
   }
 
 }
-
 
 // =========================================================
 // REPORT SUMMARY
@@ -3720,70 +3868,67 @@ function updateReportSummary(
   transactions
 ) {
 
-  const totalProducts =
-    products.length;
+  const safeTransactions =
+    Array.isArray(
+      transactions
+    )
+      ? transactions
+      : [];
 
 
   const stockIn =
-    transactions
+    safeTransactions
       .filter(
         transaction =>
-          transaction.type === "Stock In"
+          transaction.type ===
+          "Stock In"
       )
       .reduce(
         (
           total,
           transaction
-        ) =>
-          total +
-          Number(
-            transaction.quantity || 0
-          ),
+        ) => {
+
+          return (
+            total +
+            Number(
+              transaction.quantity || 0
+            )
+          );
+
+        },
         0
       );
 
 
   const stockOut =
-    transactions
+    safeTransactions
       .filter(
         transaction =>
-          transaction.type === "Stock Out"
+          transaction.type ===
+          "Stock Out"
       )
       .reduce(
         (
           total,
           transaction
-        ) =>
-          total +
-          Number(
-            transaction.quantity || 0
-          ),
+        ) => {
+
+          return (
+            total +
+            Number(
+              transaction.quantity || 0
+            )
+          );
+
+        },
         0
       );
 
 
-  const inventoryValue =
-    products.reduce(
-      (
-        total,
-        product
-      ) =>
-        total +
-        Number(
-          product.price || 0
-        ) *
-        Number(
-          product.quantity || 0
-        ),
-      0
-    );
-
-
-  setText(
-    "reportProducts",
-    totalProducts
-  );
-
+  // =====================================================
+  // TRANSACTION-BASED REPORT CARDS
+  // =====================================================
 
   setText(
     "reportStockIn",
@@ -3797,15 +3942,20 @@ function updateReportSummary(
   );
 
 
-  setText(
-    "reportInventory",
-    formatCurrency(
-      inventoryValue
-    )
-  );
+  // Product-based cards remain controlled
+  // by updateReportCards().
+  updateReportCards();
 
 }
 
+    // -----------------------------------------
+    // UPDATE REPORT CARDS
+    // -----------------------------------------
+
+    updateReportCards();
+
+
+   
 
 // =========================================================
 // STOCK MOVEMENT
@@ -3826,8 +3976,14 @@ function renderStockMovement(
   }
 
 
+  const safeTransactions =
+    Array.isArray(transactions)
+      ? transactions
+      : [];
+
+
   const stockIn =
-    transactions
+    safeTransactions
       .filter(
         transaction =>
           transaction.type === "Stock In"
@@ -3846,7 +4002,7 @@ function renderStockMovement(
 
 
   const stockOut =
-    transactions
+    safeTransactions
       .filter(
         transaction =>
           transaction.type === "Stock Out"
@@ -4114,7 +4270,8 @@ function renderCategorySummary() {
     }
 
 
-    categoryMap[category].products += 1;
+    categoryMap[category].products +=
+      1;
 
 
     categoryMap[category].units +=
@@ -4224,716 +4381,647 @@ function renderCategorySummary() {
 
 
 // =========================================================
-// REPORT EXPORT
+// REPORT EXPORT SETUP
 // =========================================================
 
 function setupReportExport() {
 
-  document
-    .getElementById(
-      "exportReportBtn"
-    )
-    ?.addEventListener(
-      "click",
-      exportReport
-    );
+  const exportReportBtn =
+    document.getElementById("exportReportBtn");
+
+  if (!exportReportBtn) {
+    return;
+  }
+
+  exportReportBtn.addEventListener(
+    "click",
+    showReportExportMenu
+  );
+}
 
 
-  document
-    .getElementById(
-      "exportTransactionsBtn"
-    )
-    ?.addEventListener(
+// =========================================================
+// REPORT EXPORT MENU
+// =========================================================
+
+function showReportExportMenu() {
+
+  const existingMenu =
+    document.getElementById("reportExportMenu");
+
+  if (existingMenu) {
+    existingMenu.remove();
+    return;
+  }
+
+  const menu =
+    document.createElement("div");
+
+  menu.id = "reportExportMenu";
+
+  menu.innerHTML = `
+    <button type="button" data-export="print">
+      🖨️ Print Report
+    </button>
+
+    <button type="button" data-export="excel">
+      📊 Export to Excel
+    </button>
+
+    <button type="button" data-export="json">
+      📄 Export JSON
+    </button>
+  `;
+
+  menu.style.position = "fixed";
+  menu.style.zIndex = "9999";
+  menu.style.background = "var(--card-bg, #ffffff)";
+  menu.style.border = "1px solid var(--border-color, #ddd)";
+  menu.style.borderRadius = "12px";
+  menu.style.padding = "8px";
+  menu.style.boxShadow = "0 10px 30px rgba(0,0,0,0.15)";
+
+  const button =
+    document.getElementById("exportReportBtn");
+
+  const rect =
+    button.getBoundingClientRect();
+
+  menu.style.top =
+    `${rect.bottom + 8}px`;
+
+  menu.style.right =
+    `${window.innerWidth - rect.right}px`;
+
+  document.body.appendChild(menu);
+
+
+  menu.querySelectorAll("button")
+    .forEach(item => {
+
+      item.style.display = "block";
+      item.style.width = "100%";
+      item.style.padding = "10px 14px";
+      item.style.border = "none";
+      item.style.background = "transparent";
+      item.style.cursor = "pointer";
+      item.style.textAlign = "left";
+      item.style.borderRadius = "8px";
+      item.style.fontSize = "14px";
+
+      item.addEventListener(
+        "mouseenter",
+        () => {
+          item.style.background =
+            "rgba(91,111,216,0.10)";
+        }
+      );
+
+      item.addEventListener(
+        "mouseleave",
+        () => {
+          item.style.background =
+            "transparent";
+        }
+      );
+
+      item.addEventListener(
+        "click",
+        () => {
+
+          const type =
+            item.dataset.export;
+
+          menu.remove();
+
+          if (type === "print") {
+            printReport();
+          }
+
+          if (type === "excel") {
+            exportReportExcel();
+          }
+
+          if (type === "json") {
+            exportReportJSON();
+          }
+
+        }
+      );
+
+    });
+
+
+  setTimeout(() => {
+
+    document.addEventListener(
       "click",
-      exportTransactions
+      function closeMenu(event) {
+
+        if (
+          !menu.contains(event.target) &&
+          event.target !== button
+        ) {
+
+          menu.remove();
+
+          document.removeEventListener(
+            "click",
+            closeMenu
+          );
+
+        }
+
+      }
     );
+
+  }, 0);
+}
+
+
+// =========================================================
+// GET REPORT DATA
+// =========================================================
+
+function getReportData() {
+
+  const list =
+    Array.isArray(products)
+      ? products
+      : [];
+
+  let inventoryUnits = 0;
+  let inventoryValue = 0;
+  let lowStock = 0;
+  let outOfStock = 0;
+
+  list.forEach(product => {
+
+    const quantity =
+      Number(product.quantity || 0);
+
+    const minimum =
+      Number(product.minimum || 0);
+
+    const price =
+      Number(product.price || 0);
+
+    inventoryUnits += quantity;
+
+    inventoryValue +=
+      price * quantity;
+
+    if (quantity <= 0) {
+
+      outOfStock++;
+
+    } else if (quantity <= minimum) {
+
+      lowStock++;
+
+    }
+
+  });
+
+
+  return {
+    generatedAt: new Date(),
+
+    totalProducts: list.length,
+
+    inventoryUnits,
+
+    inventoryValue,
+
+    lowStock,
+
+    outOfStock,
+
+    products: list
+  };
 
 }
 
 
 // =========================================================
-// EXPORT REPORT
+// PRINT REPORT
 // =========================================================
 
-function exportReport() {
+function printReport() {
 
-  try {
+  const report =
+    getReportData();
 
-    const reportProducts =
-      products.length;
+  const printWindow =
+    window.open(
+      "",
+      "_blank",
+      "width=1000,height=800"
+    );
 
+  if (!printWindow) {
 
-    const stockInElement =
-      document.getElementById(
-        "reportStockIn"
-      );
+    alert(
+      "Unable to open print window. Please allow pop-ups for Stockly."
+    );
 
-
-    const stockOutElement =
-      document.getElementById(
-        "reportStockOut"
-      );
-
-
-    const inventoryElement =
-      document.getElementById(
-        "reportInventory"
-      );
+    return;
+  }
 
 
-    const stockIn =
-      stockInElement
-        ? stockInElement.textContent
-        : "0 pcs";
+  const rows =
+    report.products
+      .map(product => {
+
+        const quantity =
+          Number(product.quantity || 0);
+
+        const minimum =
+          Number(product.minimum || 0);
+
+        let status =
+          "In Stock";
+
+        if (quantity <= 0) {
+
+          status =
+            "Out of Stock";
+
+        } else if (quantity <= minimum) {
+
+          status =
+            "Low Stock";
+
+        }
+
+        return `
+          <tr>
+            <td>${escapeHtml(product.name || "")}</td>
+            <td>${escapeHtml(product.category || "")}</td>
+            <td>₱${Number(product.price || 0).toLocaleString(
+              "en-PH",
+              {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+              }
+            )}</td>
+            <td>${quantity}</td>
+            <td>${minimum}</td>
+            <td>${status}</td>
+          </tr>
+        `;
+
+      })
+      .join("");
 
 
-    const stockOut =
-      stockOutElement
-        ? stockOutElement.textContent
-        : "0 pcs";
+  printWindow.document.write(`
+    <!DOCTYPE html>
 
+    <html>
 
-    const inventoryValue =
-      inventoryElement
-        ? inventoryElement.textContent
-        : formatCurrency(0);
+    <head>
 
+      <title>Stockly Inventory Report</title>
 
-    const rows =
-      products
-        .map(product => {
+      <style>
 
-          const [
-            status
-          ] = statusOf(product);
+        body {
+          font-family: Arial, sans-serif;
+          padding: 35px;
+          color: #222;
+        }
 
+        h1 {
+          margin-bottom: 5px;
+        }
 
-          const value =
-            Number(
-              product.price || 0
-            ) *
-            Number(
-              product.quantity || 0
-            );
+        .generated {
+          color: #666;
+          margin-bottom: 25px;
+        }
 
+        .summary {
+          display: grid;
+          grid-template-columns:
+            repeat(5, 1fr);
+          gap: 12px;
+          margin-bottom: 30px;
+        }
 
-          return `
+        .summary-card {
+          border: 1px solid #ddd;
+          padding: 14px;
+          border-radius: 8px;
+        }
 
-            <tr>
+        .summary-card strong {
+          display: block;
+          font-size: 20px;
+          margin-top: 5px;
+        }
 
-              <td>
-                ${escapeHtml(
-                  product.name || ""
-                )}
-              </td>
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
 
-              <td>
-                ${escapeHtml(
-                  product.category || ""
-                )}
-              </td>
+        th,
+        td {
+          border: 1px solid #ddd;
+          padding: 9px;
+          text-align: left;
+        }
 
-              <td>
-                ${formatCurrency(
-                  product.price
-                )}
-              </td>
+        th {
+          background: #f4f4f4;
+        }
 
-              <td>
-                ${Number(
-                  product.quantity || 0
-                )}
-              </td>
-
-              <td>
-                ${status}
-              </td>
-
-              <td>
-                ${formatCurrency(
-                  value
-                )}
-              </td>
-
-            </tr>
-
-          `;
-
-        })
-        .join("");
-
-
-    const printWindow =
-      window.open(
-        "",
-        "_blank"
-      );
-
-
-    if (!printWindow) {
-
-      alert(
-        "Please allow pop-ups in your browser to export the report."
-      );
-
-      return;
-
-    }
-
-
-    printWindow.document.write(`
-
-      <!DOCTYPE html>
-
-      <html>
-
-      <head>
-
-        <meta charset="UTF-8">
-
-        <title>
-          Stockly Inventory Report
-        </title>
-
-        <style>
+        @media print {
 
           body {
-            font-family:
-              Arial,
-              sans-serif;
-            padding:
-              30px;
-            color:
-              #263238;
-          }
-
-          h1 {
-            margin-bottom:
-              5px;
-          }
-
-          .date {
-            color:
-              #777;
-            margin-bottom:
-              25px;
+            padding: 15px;
           }
 
           .summary {
-            display:
-              grid;
             grid-template-columns:
-              repeat(4, 1fr);
-            gap:
-              15px;
-            margin-bottom:
-              30px;
+              repeat(5, 1fr);
           }
 
-          .summary-box {
-            border:
-              1px solid #ddd;
-            padding:
-              15px;
-            border-radius:
-              8px;
-          }
+        }
 
-          .summary-box b {
-            display:
-              block;
-            font-size:
-              22px;
-            margin-top:
-              5px;
-          }
+      </style>
 
-          table {
-            width:
-              100%;
-            border-collapse:
-              collapse;
-          }
+    </head>
 
-          th,
-          td {
-            border:
-              1px solid #ddd;
-            padding:
-              10px;
-            text-align:
-              left;
-          }
+    <body>
 
-          th {
-            background:
-              #f3f5f8;
-          }
+      <h1>Stockly Inventory Report</h1>
 
-          .footer {
-            margin-top:
-              30px;
-            font-size:
-              12px;
-            color:
-              #777;
-          }
+      <div class="generated">
+        Generated:
+        ${report.generatedAt.toLocaleString()}
+      </div>
 
-          @media print {
+      <div class="summary">
 
-            body {
-              padding:
-                10px;
-            }
-
-          }
-
-        </style>
-
-      </head>
-
-      <body>
-
-        <h1>
-          Stockly Inventory Report
-        </h1>
-
-        <div class="date">
-          Generated:
-          ${new Date().toLocaleString()}
+        <div class="summary-card">
+          Total Products
+          <strong>${report.totalProducts}</strong>
         </div>
 
-        <div class="summary">
-
-          <div class="summary-box">
-            Total Products
-            <b>
-              ${reportProducts}
-            </b>
-          </div>
-
-          <div class="summary-box">
-            Stock In
-            <b>
-              ${escapeHtml(
-                stockIn
-              )}
-            </b>
-          </div>
-
-          <div class="summary-box">
-        Stock Out
-            <b>
-              ${escapeHtml(
-                stockOut
-              )}
-            </b>
-          </div>
-
-          <div class="summary-box">
-            Inventory Value
-            <b>
-              ${escapeHtml(
-                inventoryValue
-              )}
-            </b>
-          </div>
-
+        <div class="summary-card">
+          Inventory Units
+          <strong>${report.inventoryUnits}</strong>
         </div>
 
-        <h2>
-          Product Inventory
-        </h2>
-
-        <table>
-
-          <thead>
-
-            <tr>
-
-              <th>
-                Product
-              </th>
-
-              <th>
-                Category
-              </th>
-
-              <th>
-                Price
-              </th>
-
-              <th>
-                Quantity
-              </th>
-
-              <th>
-                Status
-              </th>
-
-              <th>
-                Total Value
-              </th>
-
-            </tr>
-
-          </thead>
-
-          <tbody>
-
-            ${
-              rows ||
-              `
-                <tr>
-
-                  <td colspan="6">
-                    No products available.
-                  </td>
-
-                </tr>
-              `
-            }
-
-          </tbody>
-
-        </table>
-
-        <div class="footer">
-          Stockly | MiniInventory
+        <div class="summary-card">
+          Inventory Value
+          <strong>
+            ₱${report.inventoryValue.toLocaleString(
+              "en-PH",
+              {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+              }
+            )}
+          </strong>
         </div>
 
-      </body>
+        <div class="summary-card">
+          Low Stock
+          <strong>${report.lowStock}</strong>
+        </div>
 
-      </html>
+        <div class="summary-card">
+          Out of Stock
+          <strong>${report.outOfStock}</strong>
+        </div>
 
-    `);
+      </div>
 
+      <table>
 
-    printWindow.document.close();
+        <thead>
 
-    printWindow.focus();
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Quantity</th>
+            <th>Minimum</th>
+            <th>Status</th>
+          </tr>
 
+        </thead>
 
-    setTimeout(
-      () => {
+        <tbody>
 
-        printWindow.print();
+          ${rows}
 
-      },
-      500
-    );
+        </tbody>
 
+      </table>
 
-  } catch (err) {
+      <script>
 
-    console.error(
-      "Report export error:",
-      err
-    );
+        window.onload = function() {
 
+          window.print();
 
-    alert(
-      "Unable to export the report."
-    );
+        };
 
-  }
+      <\/script>
 
+    </body>
+
+    </html>
+  `);
+
+  printWindow.document.close();
 }
 
 
 // =========================================================
-// EXPORT TRANSACTIONS
+// EXPORT TO EXCEL
 // =========================================================
 
-function exportTransactions() {
+function exportReportExcel() {
 
-  try {
+  const report =
+    getReportData();
 
-    const transactionsToExport =
-      filteredTransactions.length
-        ? filteredTransactions
-        : allTransactions;
-
-
-    if (!transactionsToExport.length) {
-
-      alert(
-        "There are no transactions to export."
-      );
-
-      return;
-
-    }
+  const rows = [
+    [
+      "Product",
+      "Category",
+      "Price",
+      "Quantity",
+      "Minimum Stock",
+      "Status"
+    ]
+  ];
 
 
-    const rows =
-      transactionsToExport
-        .map(transaction => {
+  report.products.forEach(product => {
 
-          const isStockIn =
-            transaction.type === "Stock In";
+    const quantity =
+      Number(product.quantity || 0);
 
+    const minimum =
+      Number(product.minimum || 0);
 
-          return `
+    let status =
+      "In Stock";
 
-            <tr>
+    if (quantity <= 0) {
 
-              <td>
-                ${escapeHtml(
-                  formatTransactionDate(
-                    transaction.createdAt
-                  )
-                )}
-              </td>
+      status =
+        "Out of Stock";
 
-              <td>
-                ${escapeHtml(
-                  transaction.type || ""
-                )}
-              </td>
+    } else if (quantity <= minimum) {
 
-              <td>
-                ${escapeHtml(
-                  transaction.productName || ""
-                )}
-              </td>
-
-              <td>
-                ${
-                  isStockIn
-                    ? "+"
-                    : "-"
-                }${Number(
-                  transaction.quantity || 0
-                )}
-              </td>
-
-              <td>
-                ${Number(
-                  transaction.previousStock || 0
-                )}
-              </td>
-
-              <td>
-                ${Number(
-                  transaction.newStock || 0
-                )}
-              </td>
-
-              <td>
-                ${escapeHtml(
-                  transaction.remarks || ""
-                )}
-              </td>
-
-            </tr>
-
-          `;
-
-        })
-        .join("");
-
-
-    const exportWindow =
-      window.open(
-        "",
-        "_blank"
-      );
-
-
-    if (!exportWindow) {
-
-      alert(
-        "Please allow pop-ups in your browser to export the transactions."
-      );
-
-      return;
+      status =
+        "Low Stock";
 
     }
 
 
-    exportWindow.document.write(`
+    rows.push([
+      product.name || "",
+      product.category || "",
+      Number(product.price || 0),
+      quantity,
+      minimum,
+      status
+    ]);
 
-      <!DOCTYPE html>
-
-      <html>
-
-      <head>
-
-        <meta charset="UTF-8">
-
-        <title>
-          Stockly Transactions Report
-        </title>
-
-        <style>
-
-          body {
-            font-family:
-              Arial,
-              sans-serif;
-            padding:
-              30px;
-            color:
-              #263238;
-          }
-
-          h1 {
-            margin-bottom:
-              5px;
-          }
-
-          .date {
-            color:
-              #777;
-            margin-bottom:
-              25px;
-          }
-
-          table {
-            width:
-              100%;
-            border-collapse:
-              collapse;
-          }
-
-          th,
-          td {
-            border:
-              1px solid #ddd;
-            padding:
-              10px;
-            text-align:
-              left;
-          }
-
-          th {
-            background:
-              #f3f5f8;
-          }
-
-          .footer {
-            margin-top:
-              30px;
-            font-size:
-              12px;
-            color:
-              #777;
-          }
-
-          @media print {
-
-            body {
-              padding:
-                10px;
-            }
-
-          }
-
-        </style>
-
-      </head>
-
-      <body>
-
-        <h1>
-          Stockly Transactions Report
-        </h1>
-
-        <div class="date">
-          Generated:
-          ${new Date().toLocaleString()}
-        </div>
-
-        <table>
-
-          <thead>
-
-            <tr>
-
-              <th>
-                Date & Time
-              </th>
-
-              <th>
-                Type
-              </th>
-
-              <th>
-                Product
-              </th>
-
-              <th>
-                Quantity
-              </th>
-
-              <th>
-                Previous Stock
-              </th>
-
-              <th>
-                New Stock
-              </th>
-
-              <th>
-                Remarks
-              </th>
-
-            </tr>
-
-          </thead>
-
-          <tbody>
-
-            ${rows}
-
-          </tbody>
-
-        </table>
-
-        <div class="footer">
-          Stockly | MiniInventory
-        </div>
-
-      </body>
-
-      </html>
-
-    `);
+  });
 
 
-    exportWindow.document.close();
+  const csv =
+    rows
+      .map(row =>
+        row
+          .map(value => {
 
-    exportWindow.focus();
+            const text =
+              String(value ?? "");
+
+            return `"${text.replace(
+              /"/g,
+              '""'
+            )}"`;
+
+          })
+          .join(",")
+      )
+      .join("\r\n");
 
 
-    setTimeout(
-      () => {
-
-        exportWindow.print();
-
-      },
-      500
+  const blob =
+    new Blob(
+      [
+        "\uFEFF" + csv
+      ],
+      {
+        type:
+          "text/csv;charset=utf-8;"
+      }
     );
 
 
-  } catch (err) {
-
-    console.error(
-      "Transaction export error:",
-      err
-    );
+  const url =
+    URL.createObjectURL(blob);
 
 
-    alert(
-      "Unable to export transactions."
-    );
+  const link =
+    document.createElement("a");
 
-  }
 
+  const date =
+    new Date()
+      .toISOString()
+      .split("T")[0];
+
+
+  link.href = url;
+
+  link.download =
+    `stockly-inventory-report-${date}.csv`;
+
+
+  document.body.appendChild(link);
+
+  link.click();
+
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
+
+
+  alert(
+    "Inventory report exported successfully. You can open the CSV file in Microsoft Excel."
+  );
 }
 
 
+// =========================================================
+// EXPORT JSON
+// =========================================================
+
+function exportReportJSON() {
+
+  const report =
+    getReportData();
+
+
+  const json =
+    JSON.stringify(
+      report,
+      null,
+      2
+    );
+
+
+  const blob =
+    new Blob(
+      [json],
+      {
+        type:
+          "application/json"
+      }
+    );
+
+
+  const url =
+    URL.createObjectURL(blob);
+
+
+  const link =
+    document.createElement("a");
+
+
+  const date =
+    new Date()
+      .toISOString()
+      .split("T")[0];
+
+
+  link.href = url;
+
+  link.download =
+    `stockly-report-${date}.json`;
+
+
+  document.body.appendChild(link);
+
+  link.click();
+
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
+}
 // =========================================================
 // SETTINGS
 // =========================================================
@@ -4946,70 +5034,81 @@ function setupSettings() {
     );
 
 
-  // -----------------------------------------
-  // SETTINGS TABS
-  // -----------------------------------------
+  tabs.forEach(
+    tab => {
 
-  tabs.forEach(tab => {
+      tab.addEventListener(
+        "click",
+        () => {
 
-    tab.addEventListener(
-      "click",
-      () => {
-
-        const target =
-          tab.dataset.settingsTab;
+          const target =
+            tab.dataset.settingsTab;
 
 
-        tabs.forEach(item => {
+          tabs.forEach(
+            item => {
 
-          item.classList.remove(
+              item.classList.remove(
+                "active"
+              );
+
+            }
+          );
+
+
+          tab.classList.add(
             "active"
           );
 
-        });
+
+          document
+            .querySelectorAll(
+              ".settings-section"
+            )
+            .forEach(
+              section => {
+
+                section.classList.remove(
+                  "active"
+                );
+
+              }
+            );
 
 
-        tab.classList.add(
-          "active"
-        );
+          const section =
+            document.getElementById(
+              `settings-${target}`
+            );
 
 
-        document
-          .querySelectorAll(
-            ".settings-section"
-          )
-          .forEach(section => {
+          if (section) {
 
-            section.classList.remove(
+            section.classList.add(
               "active"
             );
 
-          });
+          }
 
 
-        const section =
-          document.getElementById(
-            `settings-${target}`
-          );
+          if (
+            target === "users"
+          ) {
 
+            loadUsers();
 
-        if (section) {
-
-          section.classList.add(
-            "active"
-          );
+          }
 
         }
+      );
 
-      }
-    );
-
-  });
+    }
+  );
 
 
-  // -----------------------------------------
-  // EDIT PROFILE
-  // -----------------------------------------
+  // =====================================================
+  // PROFILE
+  // =====================================================
 
   document
     .getElementById(
@@ -5033,10 +5132,6 @@ function setupSettings() {
     );
 
 
-  // -----------------------------------------
-  // SAVE PROFILE
-  // -----------------------------------------
-
   document
     .getElementById(
       "saveProfileBtn"
@@ -5046,10 +5141,6 @@ function setupSettings() {
       saveProfile
     );
 
-
-  // -----------------------------------------
-  // CANCEL PROFILE
-  // -----------------------------------------
 
   document
     .getElementById(
@@ -5061,9 +5152,9 @@ function setupSettings() {
     );
 
 
-  // -----------------------------------------
-  // CHANGE PASSWORD
-  // -----------------------------------------
+  // =====================================================
+  // PASSWORD
+  // =====================================================
 
   document
     .getElementById(
@@ -5075,29 +5166,23 @@ function setupSettings() {
     );
 
 
-  // -----------------------------------------
-  // ADD USER
-  // -----------------------------------------
+  // =====================================================
+  // USERS
+  // =====================================================
 
   document
     .getElementById(
-      "addUserBtn"
+      "refreshUsersBtn"
     )
     ?.addEventListener(
       "click",
-      () => {
-
-        alert(
-          "Additional user management is not available yet."
-        );
-
-      }
+      loadUsers
     );
 
 
-  // -----------------------------------------
-  // SAVE SYSTEM SETTINGS
-  // -----------------------------------------
+  // =====================================================
+  // SYSTEM SETTINGS
+  // =====================================================
 
   document
     .getElementById(
@@ -5109,9 +5194,9 @@ function setupSettings() {
     );
 
 
-  // -----------------------------------------
-  // BACKUP DATA
-  // -----------------------------------------
+  // =====================================================
+  // BACKUP
+  // =====================================================
 
   document
     .getElementById(
@@ -5123,9 +5208,9 @@ function setupSettings() {
     );
 
 
-  // -----------------------------------------
-  // ADD LOGOUT BUTTON
-  // -----------------------------------------
+  // =====================================================
+  // LOGOUT BUTTON
+  // =====================================================
 
   const settingsSystem =
     document.getElementById(
@@ -5193,11 +5278,652 @@ function setupSettings() {
   }
 
 
-  // -----------------------------------------
-  // LOAD SETTINGS
-  // -----------------------------------------
-
   loadSettings();
+
+}
+
+
+
+ // =========================================================
+// USER MANAGEMENT
+// =========================================================
+
+async function loadUsers() {
+
+  const tableBody =
+    document.getElementById(
+      "usersTableBody"
+    );
+
+
+  if (!tableBody) {
+    return;
+  }
+
+
+  tableBody.innerHTML = `
+
+    <tr>
+
+      <td
+        colspan="5"
+        class="empty-table"
+      >
+        Loading users...
+      </td>
+
+    </tr>
+
+  `;
+
+
+  try {
+
+    const token =
+      localStorage.getItem(
+        "stocklyAuthToken"
+      );
+
+
+    if (!token) {
+
+      throw new Error(
+        "You are not logged in."
+      );
+
+    }
+
+
+    const response =
+      await fetchWithTimeout(
+        `${API}/api/admin/users`,
+        {
+          method: "GET",
+
+          headers: {
+            Authorization:
+              `Bearer ${token}`
+          }
+        },
+        30000
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (
+      !response.ok ||
+      !data.success
+    ) {
+
+      throw new Error(
+        data.message ||
+        "Unable to load users."
+      );
+
+    }
+
+
+    const users =
+      Array.isArray(
+        data.users
+      )
+        ? data.users
+        : [];
+
+
+    updateUserCounts(
+      users
+    );
+
+
+    renderUsers(
+      users
+    );
+
+
+  } catch (error) {
+
+    console.error(
+      "Load users error:",
+      error
+    );
+
+
+    tableBody.innerHTML = `
+
+      <tr>
+
+        <td
+          colspan="5"
+          class="empty-table"
+        >
+          ${escapeHtml(
+            error.message ||
+            "Unable to load users."
+          )}
+        </td>
+
+      </tr>
+
+    `;
+
+  }
+
+}
+
+// =========================================================
+// UPDATE USER COUNTS
+// =========================================================
+
+function updateUserCounts(
+  users
+) {
+
+  const total =
+    users.length;
+
+
+  const pending =
+    users.filter(
+      user =>
+        String(
+          user.status || ""
+        ).toLowerCase() ===
+        "pending"
+    ).length;
+
+
+  const approved =
+    users.filter(
+      user =>
+        String(
+          user.status || ""
+        ).toLowerCase() ===
+        "approved"
+    ).length;
+
+
+  const rejected =
+    users.filter(
+      user =>
+        String(
+          user.status || ""
+        ).toLowerCase() ===
+        "rejected"
+    ).length;
+
+
+  setText(
+    "totalUsersCount",
+    total
+  );
+
+
+  setText(
+    "pendingUsersCount",
+    pending
+  );
+
+
+  setText(
+    "approvedUsersCount",
+    approved
+  );
+
+
+  setText(
+    "rejectedUsersCount",
+    rejected
+  );
+
+}
+
+
+// =========================================================
+// RENDER USERS
+// =========================================================
+
+function renderUsers(
+  users
+) {
+
+  const tableBody =
+    document.getElementById(
+      "usersTableBody"
+    );
+
+
+  if (!tableBody) {
+    return;
+  }
+
+
+  if (
+    !Array.isArray(users) ||
+    users.length === 0
+  ) {
+
+    tableBody.innerHTML = `
+
+      <tr>
+
+        <td
+          colspan="5"
+          class="empty-table"
+        >
+          No registered users found.
+        </td>
+
+      </tr>
+
+    `;
+
+    return;
+
+  }
+
+
+  tableBody.innerHTML =
+    users
+      .map(
+        user => {
+
+          const name =
+            user.name ||
+            "Unnamed User";
+
+
+          const email =
+            user.email ||
+            "No email";
+
+
+          const role =
+            user.role === "admin"
+              ? "Administrator"
+              : "Inventory User";
+
+
+          const status =
+            String(
+              user.status ||
+              "approved"
+            ).toLowerCase();
+
+
+          const isAdmin =
+            user.role === "admin";
+
+
+          let statusClass =
+            "user-status";
+
+
+          if (
+            status === "approved"
+          ) {
+
+            statusClass +=
+              " approved";
+
+          } else if (
+            status === "pending"
+          ) {
+
+            statusClass +=
+              " pending";
+
+          } else if (
+            status === "rejected"
+          ) {
+
+            statusClass +=
+              " rejected";
+
+          }
+
+
+          // -----------------------------------------
+          // ACTION BUTTONS
+          // -----------------------------------------
+
+          let actionHtml = "";
+
+
+          if (isAdmin) {
+
+            actionHtml = `
+
+              <span
+                class="user-admin-label"
+              >
+                Admin Account
+              </span>
+
+            `;
+
+          } else if (
+            status === "pending"
+          ) {
+
+            actionHtml = `
+
+              <div
+                class="user-actions"
+              >
+
+                <button
+                  type="button"
+                  class="primary user-action-btn"
+                  onclick="updateUserStatus('${user.id}', 'approved')"
+                >
+                  ✓ Approve
+                </button>
+
+
+                <button
+                  type="button"
+                  class="secondary user-action-btn danger-action"
+                  onclick="updateUserStatus('${user.id}', 'rejected')"
+                >
+                  ✕ Reject
+                </button>
+
+              </div>
+
+            `;
+
+          } else if (
+            status === "approved"
+          ) {
+
+            actionHtml = `
+
+              <div
+                class="user-actions"
+              >
+
+                <button
+                  type="button"
+                  class="secondary user-action-btn danger-action"
+                  onclick="updateUserStatus('${user.id}', 'rejected')"
+                >
+                  Reject
+                </button>
+
+              </div>
+
+            `;
+
+          } else if (
+            status === "rejected"
+          ) {
+
+            actionHtml = `
+
+              <div
+                class="user-actions"
+              >
+
+                <button
+                  type="button"
+                  class="primary user-action-btn"
+                  onclick="updateUserStatus('${user.id}', 'approved')"
+                >
+                  ✓ Approve
+                </button>
+
+              </div>
+
+            `;
+
+          }
+
+
+          return `
+
+            <tr>
+
+              <td>
+
+                <div
+                  class="user-table-name"
+                >
+
+                  <div
+                    class="user-table-avatar"
+                  >
+                    ${escapeHtml(
+                      getInitials(
+                        name
+                      )
+                    )}
+                  </div>
+
+
+                  <div>
+
+                    <strong>
+                      ${escapeHtml(
+                        name
+                      )}
+                    </strong>
+
+                  </div>
+
+                </div>
+
+              </td>
+
+
+              <td>
+                ${escapeHtml(
+                  email
+                )}
+              </td>
+
+
+              <td>
+
+                <span
+                  class="user-role"
+                >
+                  ${escapeHtml(
+                    role
+                  )}
+                </span>
+
+              </td>
+
+
+              <td>
+
+                <span
+                  class="${statusClass}"
+                >
+                  ${escapeHtml(
+                    capitalizeFirstLetter(
+                      status
+                    )
+                  )}
+                </span>
+
+              </td>
+
+
+              <td>
+
+                ${actionHtml}
+
+              </td>
+
+            </tr>
+
+          `;
+
+        }
+      )
+      .join("");
+
+}
+
+
+// =========================================================
+// UPDATE USER STATUS
+// =========================================================
+
+async function updateUserStatus(
+  userId,
+  status
+) {
+
+  if (
+    !userId ||
+    !status
+  ) {
+
+    return;
+
+  }
+
+
+  if (
+    status !== "approved" &&
+    status !== "rejected"
+  ) {
+
+    return;
+
+  }
+
+
+  const action =
+    status === "approved"
+      ? "approve"
+      : "reject";
+
+
+  const confirmed =
+    confirm(
+      `Are you sure you want to ${action} this user?`
+    );
+
+
+  if (!confirmed) {
+    return;
+  }
+
+
+  try {
+
+    // =====================================================
+    // CORRECT AUTH TOKEN
+    // =====================================================
+
+    const token =
+      localStorage.getItem(
+        "stocklyAuthToken"
+      );
+
+
+    if (!token) {
+
+      alert(
+        "You are not logged in."
+      );
+
+      return;
+
+    }
+
+
+    const response =
+      await fetchWithTimeout(
+        `${API}/api/admin/users/${encodeURIComponent(userId)}/status`,
+        {
+          method: "PATCH",
+
+          headers: {
+            "Content-Type":
+              "application/json",
+
+            Authorization:
+              `Bearer ${token}`
+          },
+
+          body:
+            JSON.stringify({
+              status
+            })
+        },
+        30000
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (
+      !response.ok ||
+      !data.success
+    ) {
+
+      throw new Error(
+        data.message ||
+        "Unable to update user status."
+      );
+
+    }
+
+
+    alert(
+      status === "approved"
+        ? "User approved successfully."
+        : "User rejected successfully."
+    );
+
+
+    await loadUsers();
+
+
+  } catch (error) {
+
+    console.error(
+      "Update user status error:",
+      error
+    );
+
+
+    alert(
+      error.message ||
+      "Unable to update user status."
+    );
+
+  }
+
+}
+
+// =========================================================
+// USER HELPER
+// =========================================================
+
+function capitalizeFirstLetter(
+  value
+) {
+
+  if (!value) {
+    return "";
+  }
+
+
+  return (
+    value.charAt(0).toUpperCase() +
+    value.slice(1)
+  );
 
 }
 
