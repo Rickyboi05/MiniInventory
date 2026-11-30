@@ -1390,7 +1390,111 @@ textarea {
   transform: translateY(1px);
 }
 
+/* =========================================================
+   PRODUCT ACTION BUTTONS
+   ========================================================= */
 
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+
+.action-btn {
+  min-width: 72px;
+  height: 34px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 6px;
+
+  padding: 0 10px;
+
+  border-radius: 9px;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+
+.edit-btn {
+  background: #f1f3ff;
+  color: #6678dc;
+  border: 1px solid #dfe3ff;
+}
+
+
+.delete-btn {
+  background: #fff1f2;
+  color: #e45b6a;
+  border: 1px solid #ffdfe3;
+}
+
+
+.edit-btn:hover {
+  background: #6678dc;
+  color: #ffffff;
+  border-color: #6678dc;
+  transform: translateY(-1px);
+}
+
+
+.delete-btn:hover {
+  background: #e45b6a;
+  color: #ffffff;
+  border-color: #e45b6a;
+  transform: translateY(-1px);
+}
+
+
+.action-btn:active {
+  transform: translateY(1px);
+}
+/* =========================================================
+   PRODUCT ACTION BUTTONS - MOBILE
+   ========================================================= */
+
+@media (max-width: 768px) {
+
+  .action-buttons {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+
+  .action-btn {
+    min-width: 64px;
+    height: 32px;
+
+    padding: 0 8px;
+
+    gap: 5px;
+
+    border-radius: 8px;
+
+    font-size: 10px;
+
+    white-space: nowrap;
+  }
+
+
+  .action-btn i {
+    font-size: 10px;
+  }
+
+}
 /* =========================================================
    FILTERS
    ========================================================= */
@@ -4897,4 +5001,211 @@ body.dark .category-products > div {
 
 body.dark-mode .topbar-brand-text {
   color: #ffffff;
+}/* =========================================================
+   MESSENGER-STYLE AI CHAT
+   ========================================================= */
+
+.ai-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 16px 12px;
+
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+
+/* =========================================================
+   CHAT BUBBLES
+   ========================================================= */
+
+.bubble {
+  display: block;
+
+  width: fit-content;
+  max-width: 78%;
+
+  padding: 9px 13px;
+  margin: 0;
+
+  border-radius: 18px;
+
+  font-size: 12px;
+  line-height: 1.5;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  animation: aiMessageIn 0.18s ease;
+}
+
+
+/* =========================================================
+   AI MESSAGE — LEFT
+   ========================================================= */
+
+.ai-messages .bubble.assistant {
+  align-self: flex-start;
+
+  margin-left: 0;
+  margin-right: auto;
+
+  background: #ffffff;
+
+  color: #17243a;
+
+  border: 1px solid #e5e9f1;
+
+  border-bottom-left-radius: 5px;
+
+  box-shadow:
+    0 2px 8px rgba(31, 45, 70, 0.04);
+}
+
+
+/* =========================================================
+   USER MESSAGE — RIGHT
+   ========================================================= */
+
+.ai-messages .bubble.user {
+  align-self: flex-end;
+
+  margin-left: auto;
+  margin-right: 0;
+
+  background: #6678dc;
+
+  color: #ffffff;
+
+  border: none;
+
+  border-radius: 18px;
+
+  border-bottom-right-radius: 5px;
+
+  box-shadow:
+    0 3px 10px rgba(102, 120, 220, 0.18);
+}
+
+
+/* =========================================================
+   MESSAGE ANIMATION
+   ========================================================= */
+
+@keyframes aiMessageIn {
+
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+}
+
+
+/* =========================================================
+   AI INPUT
+   ========================================================= */
+
+.ai-form {
+  display: flex;
+
+  gap: 8px;
+
+  padding: 10px 12px;
+
+  background: #ffffff;
+}
+
+
+.ai-form input {
+  padding: 10px 14px;
+
+  border-radius: 20px;
+
+  background: #f4f6fa;
+
+  border: 1px solid #e2e6ef;
+
+  color: #17243a;
+
+  font-size: 12px;
+}
+
+
+.ai-form input::placeholder {
+  color: #7b8495;
+}
+
+
+.ai-form button {
+  width: 40px;
+  height: 40px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+/* =========================================================
+   DARK MODE
+   ========================================================= */
+
+body.dark-mode .ai-messages .bubble.assistant {
+  background: #202b3d;
+
+  color: #e7ebf4;
+
+  border-color: #303b4e;
+}
+
+
+body.dark-mode .ai-messages .bubble.user {
+  background: #6678dc;
+
+  color: #ffffff;
+}
+
+
+body.dark-mode .ai-form {
+  background: #182235;
+}
+
+
+body.dark-mode .ai-form input {
+  background: #202b3d;
+
+  border-color: #303b4e;
+
+  color: #e7ebf4;
+}
+
+
+body.dark-mode .ai-form input::placeholder {
+  color: #9aa5b7;
+}
+
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 560px) {
+
+  .bubble {
+    max-width: 88%;
+    font-size: 12px;
+  }
+
 }

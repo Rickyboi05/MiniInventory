@@ -142,7 +142,7 @@ function setupAuth() {
 
             input.type = "text";
 
-            button.textContent = "🙈";
+            button.textContent = "😑";
 
             button.setAttribute(
               "aria-label",
@@ -6072,6 +6072,10 @@ function setupAI() {
   }
 
 
+  // =======================================================
+  // OPEN AI
+  // =======================================================
+
   launcher.addEventListener(
     "click",
     () => {
@@ -6086,6 +6090,10 @@ function setupAI() {
   );
 
 
+  // =======================================================
+  // CLOSE AI
+  // =======================================================
+
   close.addEventListener(
     "click",
     () => {
@@ -6097,6 +6105,83 @@ function setupAI() {
     }
   );
 
+
+  // =======================================================
+  // ADD CHAT BUBBLE
+  // =======================================================
+
+  function addBubble(
+    text,
+    type
+  ) {
+
+    const div =
+      document.createElement(
+        "div"
+      );
+
+
+    div.className =
+      `bubble ${type}`;
+
+
+    let cleanText =
+      String(text || "");
+
+
+    // Remove bold markdown
+    cleanText =
+      cleanText.replace(
+        /\*\*(.*?)\*\*/g,
+        "$1"
+      );
+
+
+    // Remove italic markdown
+    cleanText =
+      cleanText.replace(
+        /(?<!\*)\*([^*\n]+)\*(?!\*)/g,
+        "$1"
+      );
+
+
+    // Convert bullet asterisks to bullet points
+    cleanText =
+      cleanText.replace(
+        /^\s*\*\s+/gm,
+        "• "
+      );
+
+
+    // Remove markdown headings
+    cleanText =
+      cleanText.replace(
+        /^\s*#{1,6}\s*/gm,
+        ""
+      );
+
+
+    div.textContent =
+      cleanText;
+
+
+    messages.appendChild(
+      div
+    );
+
+
+    messages.scrollTop =
+      messages.scrollHeight;
+
+
+    return div;
+
+  }
+
+
+  // =======================================================
+  // SEND MESSAGE
+  // =======================================================
 
   form.addEventListener(
     "submit",
@@ -6110,9 +6195,15 @@ function setupAI() {
 
 
       if (!message) {
+
         return;
+
       }
 
+
+      // =====================================================
+      // SHOW USER MESSAGE
+      // =====================================================
 
       addBubble(
         message,
@@ -6120,8 +6211,13 @@ function setupAI() {
       );
 
 
+      // Clear input after displaying user message
       input.value = "";
 
+
+      // =====================================================
+      // SHOW THINKING
+      // =====================================================
 
       const loading =
         addBubble(
@@ -6169,7 +6265,10 @@ function setupAI() {
         loading.remove();
 
 
-        if (!res.ok || !data.success) {
+        if (
+          !res.ok ||
+          !data.success
+        ) {
 
           throw new Error(
             data.message ||
@@ -6178,6 +6277,10 @@ function setupAI() {
 
         }
 
+
+        // ===================================================
+        // SHOW AI RESPONSE
+        // ===================================================
 
         addBubble(
           data.reply,
@@ -6206,41 +6309,7 @@ function setupAI() {
     }
   );
 
-
-  function addBubble(
-    text,
-    type
-  ) {
-
-    const div =
-      document.createElement(
-        "div"
-      );
-
-
-    div.className =
-      `bubble ${type}`;
-
-
-    div.textContent =
-      text;
-
-
-    messages.appendChild(
-      div
-    );
-
-
-    messages.scrollTop =
-      messages.scrollHeight;
-
-
-    return div;
-
-  }
-
 }
-
 
 // =========================================================
 // HELPERS
@@ -7169,29 +7238,26 @@ function renderProducts(list) {
 
 
             <td>
-
-              <div class="action-buttons">
-
-                <button
-                  type="button"
-                  class="action-btn edit-btn"
-                  onclick="openEditProduct('${product.id}')"
-                  title="Edit Product"
-                >
-                  <i class="fa-solid fa-pen"></i>
-                </button>
+<button
+  type="button"
+  class="action-btn edit-btn"
+  onclick="openEditProduct('${product.id}')"
+  title="Edit Product"
+>
+  <i class="fa-solid fa-pen"></i>
+  <span>Edit</span>
+</button>
 
 
-                <button
-                  type="button"
-                  class="action-btn delete-btn"
-                  onclick="deleteProduct('${product.id}')"
-                  title="Delete Product"
-                >
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-
-              </div>
+<button
+  type="button"
+  class="action-btn delete-btn"
+  onclick="deleteProduct('${product.id}')"
+  title="Delete Product"
+>
+  <i class="fa-solid fa-trash"></i>
+  <span>Delete</span>
+</button>
 
             </td>
 
