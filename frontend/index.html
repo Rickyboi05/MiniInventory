@@ -38,271 +38,258 @@
 
 <body>
 
+<!-- ========================================= -->
+<!-- LOGIN / REGISTER -->
+<!-- ========================================= -->
 
-  <!-- ========================================= -->
-  <!-- LOGIN / REGISTER -->
-  <!-- ========================================= -->
+<div
+  class="auth-screen"
+  id="authScreen"
+>
 
-  <div
-    class="auth-screen"
-    id="authScreen"
-  >
+  <div class="auth-card">
 
-    <div class="auth-card">
-
-      <div class="auth-brand">
-
-        <div class="auth-brand-icon">
-          📦
-        </div>
-
-        <div>
-          <h1>Stockly</h1>
-          <p>MiniInventory</p>
-        </div>
-
-      </div>
+    <!-- LOGO BACKGROUND AREA -->
+    <div class="auth-brand"></div>
 
 
-      <!-- LOGIN -->
+    <!-- LOGIN -->
 
-      <div
-        class="auth-form-container active"
-        id="loginContainer"
-      >
+    <div
+      class="auth-form-container active"
+      id="loginContainer"
+    >
 
-        <div class="auth-heading">
+      <div class="auth-heading">
 
-          <h2>Welcome back!</h2>
+        <h2>Welcome back!</h2>
 
-          <p>
-            Sign in to manage your inventory.
-          </p>
-
-        </div>
-
-
-        <form id="loginForm">
-
-          <label>
-
-            Email
-
-            <input
-              type="email"
-              id="loginEmail"
-              required
-              placeholder="Enter your email"
-              autocomplete="email"
-            >
-
-          </label>
-
-
-          <label>
-
-            Password
-
-            <div class="password-wrap">
-
-              <input
-                type="password"
-                id="loginPassword"
-                required
-                placeholder="Enter your password"
-                autocomplete="current-password"
-              >
-
-              <button
-                type="button"
-                class="password-toggle"
-                data-target="loginPassword"
-                aria-label="Show password"
-              >
-                👁
-              </button>
-
-            </div>
-
-          </label>
-
-
-          <div
-            class="auth-message"
-            id="loginMessage"
-          ></div>
-
-
-          <button
-            type="submit"
-            class="primary auth-submit"
-          >
-            Sign In
-          </button>
-
-        </form>
-
-
-        <p class="auth-switch">
-
-          Don't have an account?
-
-          <button
-            type="button"
-            id="showRegisterBtn"
-          >
-            Create one
-          </button>
-
+        <p>
+          Sign in to manage your inventory.
         </p>
 
       </div>
 
 
-      <!-- REGISTER -->
+      <form id="loginForm">
 
-      <div
-        class="auth-form-container"
-        id="registerContainer"
-      >
+        <label>
 
-        <div class="auth-heading">
+          Email
 
-          <h2>Create an account</h2>
+          <input
+            type="email"
+            id="loginEmail"
+            required
+            placeholder="Enter your email"
+            autocomplete="email"
+          >
 
-          <p>
-            Set up your Stockly inventory account.
-          </p>
-
-        </div>
+        </label>
 
 
-        <form id="registerForm">
+        <label>
 
-          <label>
+          Password
 
-            Full Name
+          <div class="password-wrap">
 
             <input
-              type="text"
-              id="registerName"
+              type="password"
+              id="loginPassword"
               required
-              placeholder="Enter your full name"
-              autocomplete="name"
+              placeholder="Enter your password"
+              autocomplete="current-password"
             >
 
-          </label>
-
-
-          <label>
-
-            Email
-
-            <input
-              type="email"
-              id="registerEmail"
-              required
-              placeholder="Enter your email"
-              autocomplete="email"
+            <button
+              type="button"
+              class="password-toggle"
+              data-target="loginPassword"
+              aria-label="Show password"
             >
+              👁
+            </button>
 
-          </label>
+          </div>
 
-
-          <label>
-
-            Password
-
-            <div class="password-wrap">
-
-              <input
-                type="password"
-                id="registerPassword"
-                required
-                minlength="6"
-                placeholder="At least 6 characters"
-                autocomplete="new-password"
-              >
-
-              <button
-                type="button"
-                class="password-toggle"
-                data-target="registerPassword"
-                aria-label="Show password"
-              >
-                👁
-              </button>
-
-            </div>
-
-          </label>
+        </label>
 
 
-          <label>
-
-            Confirm Password
-
-            <div class="password-wrap">
-
-              <input
-                type="password"
-                id="registerConfirmPassword"
-                required
-                minlength="6"
-                placeholder="Confirm your password"
-                autocomplete="new-password"
-              >
-
-              <button
-                type="button"
-                class="password-toggle"
-                data-target="registerConfirmPassword"
-                aria-label="Show password"
-              >
-                👁
-              </button>
-
-            </div>
-
-          </label>
+        <div
+          class="auth-message"
+          id="loginMessage"
+        ></div>
 
 
-          <div
-            class="auth-message"
-            id="registerMessage"
-          ></div>
+        <button
+          type="submit"
+          class="primary auth-submit"
+        >
+          Sign In
+        </button>
+
+      </form>
 
 
-          <button
-            type="submit"
-            class="primary auth-submit"
-          >
-            Create Account
-          </button>
+      <p class="auth-switch">
 
-        </form>
+        Don't have an account?
+
+        <button
+          type="button"
+          id="showRegisterBtn"
+        >
+          Create one
+        </button>
+
+      </p>
+
+    </div>
 
 
-        <p class="auth-switch">
+    <!-- REGISTER -->
 
-          Already have an account?
+    <div
+      class="auth-form-container"
+      id="registerContainer"
+    >
 
-          <button
-            type="button"
-            id="showLoginBtn"
-          >
-            Sign in
-          </button>
+      <div class="auth-heading">
 
+        <h2>Create an account</h2>
+
+        <p>
+          Set up your Stockly inventory account.
         </p>
 
       </div>
+
+
+      <form id="registerForm">
+
+        <label>
+
+          Full Name
+
+          <input
+            type="text"
+            id="registerName"
+            required
+            placeholder="Enter your full name"
+            autocomplete="name"
+          >
+
+        </label>
+
+
+        <label>
+
+          Email
+
+          <input
+            type="email"
+            id="registerEmail"
+            required
+            placeholder="Enter your email"
+            autocomplete="email"
+          >
+
+        </label>
+
+
+        <label>
+
+          Password
+
+          <div class="password-wrap">
+
+            <input
+              type="password"
+              id="registerPassword"
+              required
+              minlength="6"
+              placeholder="At least 6 characters"
+              autocomplete="new-password"
+            >
+
+            <button
+              type="button"
+              class="password-toggle"
+              data-target="registerPassword"
+              aria-label="Show password"
+            >
+              👁
+            </button>
+
+          </div>
+
+        </label>
+
+
+        <label>
+
+          Confirm Password
+
+          <div class="password-wrap">
+
+            <input
+              type="password"
+              id="registerConfirmPassword"
+              required
+              minlength="6"
+              placeholder="Confirm your password"
+              autocomplete="new-password"
+            >
+
+            <button
+              type="button"
+              class="password-toggle"
+              data-target="registerConfirmPassword"
+              aria-label="Show password"
+            >
+              👁
+            </button>
+
+          </div>
+
+        </label>
+
+
+        <div
+          class="auth-message"
+          id="registerMessage"
+        ></div>
+
+
+        <button
+          type="submit"
+          class="primary auth-submit"
+        >
+          Create Account
+        </button>
+
+      </form>
+
+
+      <p class="auth-switch">
+
+        Already have an account?
+
+        <button
+          type="button"
+          id="showLoginBtn"
+        >
+          Sign in
+        </button>
+
+      </p>
 
     </div>
 
   </div>
 
-
+</div>
 
   <!-- ========================================= -->
   <!-- MAIN APPLICATION -->
@@ -333,17 +320,10 @@
       </button>
 
 
-      <div class="brand">
-
-        <span class="brand-icon">
-          📦
-        </span>
-
-        <span>
-          Mini Inventory
-        </span>
-
-      </div>
+      <div class="logo">
+    <img src="images/logo.png" alt="Stockly Logo">
+    <span>Stockly</span>
+</div>
 
 
       <nav id="nav">
@@ -449,7 +429,7 @@
 
     <main class="main">
 
- <!-- TOPBAR -->
+<!-- TOPBAR -->
 
 <header class="topbar">
 
@@ -463,6 +443,24 @@
   >
     ☰
   </button>
+
+
+  <!-- TOPBAR BRAND -->
+
+  <div class="topbar-brand">
+
+    <img
+      src="images/logo.png"
+      alt="Stockly Logo"
+    >
+
+    <div class="topbar-brand-text">
+      <strong>Stockly |</strong>
+
+      <span>Mini Inventory</span>
+    </div>
+
+  </div>
 
 
   <!-- TOPBAR ACTIONS -->
@@ -481,7 +479,6 @@
         title="Notifications"
         aria-label="Notifications"
       >
-        
 
         <span
           class="notification-badge"
@@ -502,24 +499,26 @@
 
         <div class="notification-header">
 
-  <div>
-    <b>Notifications</b>
+          <div>
 
-    <small id="notificationCount">
-      No new notifications
-    </small>
-  </div>
+            <b>Notifications</b>
+
+            <small id="notificationCount">
+              No new notifications
+            </small>
+
+          </div>
 
 
-  <button
-    type="button"
-    class="notification-clear"
-   id="clearNotifications">
-  Clear Notifications
-</button>
-  
+          <button
+            type="button"
+            class="notification-clear"
+            id="clearNotifications"
+          >
+            Clear Notifications
+          </button>
 
-</div>
+        </div>
 
 
         <div
@@ -562,8 +561,6 @@
   </div>
 
 </header>
-
-
 
       <!-- DASHBOARD -->
 

@@ -2580,6 +2580,7 @@ function setupCategoryFilter() {
 // =========================================================
 // CATEGORIES
 // =========================================================
+
 function renderCategories() {
 
   const container =
@@ -2587,11 +2588,14 @@ function renderCategories() {
       "categoriesContainer"
     );
 
+
   if (!container) {
     return;
   }
 
+
   if (!products.length) {
+
     container.innerHTML = `
       <div class="panel empty-state">
         No categories available yet.
@@ -2599,54 +2603,75 @@ function renderCategories() {
         Add a product to create a category.
       </div>
     `;
+
     return;
   }
 
-  // =========================================================
+
+  // =======================================================
   // GROUP PRODUCTS BY CATEGORY
-  // =========================================================
+  // =======================================================
 
   const categoryMap = {};
 
+
   products.forEach(product => {
 
-    const rawCategory =
+    const category =
       String(
         product.category || ""
-      ).trim();
+      ).trim() ||
+      "Uncategorized";
 
-    const category =
-      rawCategory || "Uncategorized";
 
     const categoryKey =
       category.toLowerCase();
 
+
     if (!categoryMap[categoryKey]) {
 
       categoryMap[categoryKey] = {
+
         name: category,
+
         products: [],
+
         units: 0,
+
         value: 0
+
       };
 
     }
 
-    categoryMap[categoryKey].products.push(product);
 
-    categoryMap[categoryKey].units +=
-      Number(product.quantity || 0);
+    categoryMap[categoryKey]
+      .products
+      .push(product);
 
-    categoryMap[categoryKey].value +=
-      Number(product.price || 0) *
-      Number(product.quantity || 0);
+
+    categoryMap[categoryKey]
+      .units +=
+      Number(
+        product.quantity || 0
+      );
+
+
+    categoryMap[categoryKey]
+      .value +=
+      Number(
+        product.price || 0
+      ) *
+      Number(
+        product.quantity || 0
+      );
 
   });
 
 
-  // =========================================================
+  // =======================================================
   // SORT CATEGORIES
-  // =========================================================
+  // =======================================================
 
   const categories =
     Object.values(categoryMap)
@@ -2656,165 +2681,179 @@ function renderCategories() {
       );
 
 
-  // =========================================================
-  // CATEGORY CARDS
-  // =========================================================
+  // =======================================================
+  // DISPLAY CATEGORY CARDS
+  // =======================================================
 
   container.innerHTML =
     categories
-      .map((category, index) => {
+      .map(
+        (category, index) => {
 
-        return `
-          <div
-            class="panel category-card"
-            onclick="toggleCategoryProducts(${index})"
-            style="cursor:pointer;"
-          >
-
+          return `
             <div
-              style="
-                display:flex;
-                justify-content:space-between;
-                align-items:center;
-                gap:12px;
-              "
+              class="panel category-card"
+              onclick="toggleCategoryProducts(${index})"
+              style="cursor:pointer;"
             >
 
-              <div>
+              <div
+                style="
+                  display:flex;
+                  justify-content:space-between;
+                  align-items:center;
+                  gap:12px;
+                "
+              >
 
-                <b>
-                  ${escapeHtml(
-                    category.name
-                  )}
-                </b>
+                <div>
 
-                <strong
+                  <b>
+                    ${escapeHtml(
+                      category.name
+                    )}
+                  </b>
+
+                  <strong
+                    style="
+                      display:block;
+                      margin-top:6px;
+                    "
+                  >
+                    ${category.products.length}
+                    ${
+                      category.products.length === 1
+                        ? "item"
+                        : "items"
+                    }
+                  </strong>
+
+                </div>
+
+
+                <span
                   style="
-                    display:block;
-                    margin-top:6px;
+                    font-size:18px;
+                    opacity:.65;
                   "
                 >
-                  ${category.products.length}
-                  ${
-                    category.products.length === 1
-                      ? "item"
-                      : "items"
-                  }
-                </strong>
+                  <i
+                    class="fa-solid fa-chevron-down"
+                  ></i>
+                </span>
 
               </div>
 
-              <span
+
+              <small
                 style="
-                  font-size:18px;
-                  opacity:.65;
+                  display:block;
+                  margin-top:10px;
                 "
               >
-                <i
-                  class="fa-solid fa-chevron-down"
-                ></i>
-              </span>
-
-            </div>
-
-            <small
-              style="
-                display:block;
-                margin-top:10px;
-              "
-            >
-              ${category.units}
-              pcs in stock
-            </small>
-
-            <small
-              style="
-                display:block;
-                margin-top:4px;
-              "
-            >
-              Value:
-              ${formatCurrency(
-                category.value
-              )}
-            </small>
+                ${category.units}
+                pcs in stock
+              </small>
 
 
-            <!-- PRODUCTS -->
-            <div
-              id="categoryProducts-${index}"
-              class="category-products"
-              style="
-                display:none;
-                margin-top:16px;
-                padding-top:14px;
-                border-top:1px solid rgba(0,0,0,.08);
-              "
-            >
+              <small
+                style="
+                  display:block;
+                  margin-top:4px;
+                "
+              >
+                Value:
+                ${formatCurrency(
+                  category.value
+                )}
+              </small>
 
-              ${category.products
-                .map(product => {
 
-                  const quantity =
-                    Number(
-                      product.quantity || 0
-                    );
+              <!-- PRODUCTS INSIDE CATEGORY -->
 
-                  return `
-                    <div
-                      style="
-                        display:flex;
-                        justify-content:space-between;
-                        align-items:center;
-                        gap:12px;
-                        padding:10px 0;
-                        border-bottom:1px solid rgba(0,0,0,.06);
-                      "
-                    >
+              <div
+                id="categoryProducts-${index}"
+                class="category-products"
+                style="
+                  display:none;
+                  margin-top:16px;
+                  padding-top:14px;
+                  border-top:1px solid rgba(0,0,0,.08);
+                "
+              >
 
-                      <div>
+                ${category.products
+                  .map(product => {
+
+                    const quantity =
+                      Number(
+                        product.quantity || 0
+                      );
+
+
+                    return `
+                      <div
+                        style="
+                          display:flex;
+                          justify-content:space-between;
+                          align-items:center;
+                          gap:12px;
+                          padding:10px 0;
+                          border-bottom:1px solid rgba(0,0,0,.06);
+                        "
+                      >
+
+                        <div>
+
+                          <strong>
+                            ${escapeHtml(
+                              product.name || ""
+                            )}
+                          </strong>
+
+                          <small
+                            style="
+                              display:block;
+                              margin-top:3px;
+                              opacity:.7;
+                            "
+                          >
+                            ${formatCurrency(
+                              Number(
+                                product.price || 0
+                              )
+                            )}
+                          </small>
+
+                        </div>
+
 
                         <strong>
-                          ${escapeHtml(
-                            product.name || ""
-                          )}
+                          ${quantity} pcs
                         </strong>
 
-                        <small
-                          style="
-                            display:block;
-                            margin-top:3px;
-                            opacity:.7;
-                          "
-                        >
-                          ${formatCurrency(
-                            Number(
-                              product.price || 0
-                            )
-                          )}
-                        </small>
-
                       </div>
+                    `;
 
-                      <strong>
-                        ${quantity} pcs
-                      </strong>
+                  })
+                  .join("")}
 
-                    </div>
-                  `;
-
-                })
-                .join("")}
+              </div>
 
             </div>
+          `;
 
-          </div>
-        `;
-
-      })
+        }
+      )
       .join("");
 
 }
+
+
+// =========================================================
+// TOGGLE CATEGORY PRODUCTS
+// =========================================================
+
 function toggleCategoryProducts(index) {
 
   const productsContainer =
@@ -2822,28 +2861,34 @@ function toggleCategoryProducts(index) {
       `categoryProducts-${index}`
     );
 
+
   if (!productsContainer) {
     return;
   }
+
 
   const card =
     productsContainer.closest(
       ".category-card"
     );
 
+
   const icon =
     card?.querySelector(
       ".fa-chevron-down, .fa-chevron-up"
     );
 
+
   const isHidden =
     productsContainer.style.display ===
     "none";
+
 
   productsContainer.style.display =
     isHidden
       ? "block"
       : "none";
+
 
   if (icon) {
 
@@ -2860,123 +2905,6 @@ function toggleCategoryProducts(index) {
   }
 
 }
-
-  // =========================================================
-  // GROUP PRODUCTS BY CATEGORY
-  // =========================================================
-
-  const categoryMap = {};
-
-  products.forEach(product => {
-
-    const rawCategory =
-      String(
-        product.category || ""
-      ).trim();
-
-    const category =
-      rawCategory || "Uncategorized";
-
-    // Case-insensitive grouping
-    const categoryKey =
-      category.toLowerCase();
-
-    if (!categoryMap[categoryKey]) {
-
-      categoryMap[categoryKey] = {
-        name: category,
-        products: 0,
-        units: 0,
-        value: 0
-      };
-
-    }
-
-    categoryMap[categoryKey].products += 1;
-
-    categoryMap[categoryKey].units +=
-      Number(
-        product.quantity || 0
-      );
-
-    categoryMap[categoryKey].value +=
-      Number(
-        product.price || 0
-      ) *
-      Number(
-        product.quantity || 0
-      );
-
-  });
-
-
-  // =========================================================
-  // SORT CATEGORIES
-  // =========================================================
-
-  const categories =
-    Object.values(categoryMap)
-      .sort(
-        (a, b) =>
-          b.units - a.units
-      );
-
-
-  // =========================================================
-  // DISPLAY CATEGORY GROUPS
-  // =========================================================
-
-  container.innerHTML =
-    categories
-      .map(category => {
-
-        return `
-          <div class="panel">
-
-            <b>
-              ${escapeHtml(
-                category.name
-              )}
-            </b>
-
-            <strong>
-              ${category.products}
-              ${
-                category.products === 1
-                  ? "item"
-                  : "items"
-              }
-            </strong>
-
-            <small
-              style="
-                display:block;
-                margin-top:8px;
-              "
-            >
-              ${category.units}
-              pcs in stock
-            </small>
-
-            <small
-              style="
-                display:block;
-                margin-top:4px;
-              "
-            >
-              Value:
-              ${formatCurrency(
-                category.value
-              )}
-            </small>
-
-          </div>
-        `;
-
-      })
-      .join("");
-
-
 // =========================================================
 // SEARCH + FILTER
 // =========================================================
